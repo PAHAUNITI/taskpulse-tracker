@@ -4,15 +4,18 @@
 Тема: «Система контроля и распределения задач для командной разработки (Lightweight Issue Tracker / Kanban) — TaskPulse».
 """
 
+import ctypes
 import os
 import shutil
-import ctypes
 import docx
-from docx.shared import Inches, Pt, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, RGBColor
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def set_cell_background(cell, fill_hex):
@@ -24,7 +27,7 @@ def set_cell_background(cell, fill_hex):
     tcPr.append(shd)
 
 
-def set_cell_margins(cell, top=100, bottom=100, left=150, right=150):
+def set_cell_margins(cell, top=90, bottom=90, left=130, right=130):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement('w:tcMar')
     for m, val in [('w:top', top), ('w:bottom', bottom), ('w:left', left), ('w:right', right)]:
@@ -35,22 +38,16 @@ def set_cell_margins(cell, top=100, bottom=100, left=150, right=150):
     tcPr.append(tcMar)
 
 
-def set_table_borders(table, color="D3D3D3"):
+def set_table_borders(table, color="CBD5E1"):
     tblPr = table._tbl.tblPr
     tblBorders = OxmlElement('w:tblBorders')
-    for border_name in ['top', 'left', 'bottom', 'right', 'insideH']:
+    for border_name in ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']:
         border = OxmlElement(f'w:{border_name}')
         border.set(qn('w:val'), 'single')
         border.set(qn('w:sz'), '4')
         border.set(qn('w:space'), '0')
         border.set(qn('w:color'), color)
         tblBorders.append(border)
-    v_border = OxmlElement('w:insideV')
-    v_border.set(qn('w:val'), 'single')
-    v_border.set(qn('w:sz'), '4')
-    v_border.set(qn('w:space'), '0')
-    v_border.set(qn('w:color'), color)
-    tblBorders.append(v_border)
     tblPr.append(tblBorders)
 
 
@@ -64,14 +61,14 @@ def add_header(doc, text, level=1):
     run.font.name = 'Times New Roman'
     run.bold = True
     if level == 1:
-        run.font.size = Pt(16)
+        run.font.size = Pt(15)
         run.font.color.rgb = RGBColor(15, 23, 42)
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     elif level == 2:
-        run.font.size = Pt(14)
+        run.font.size = Pt(13.5)
         run.font.color.rgb = RGBColor(30, 41, 59)
     else:
-        run.font.size = Pt(13)
+        run.font.size = Pt(12.5)
         run.font.color.rgb = RGBColor(51, 65, 85)
     return p
 
@@ -101,7 +98,7 @@ def add_body_p(doc, text, bold_prefix="", indent=True):
 def add_callout(doc, text, title=""):
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl, color="CBD5E1")
+    set_table_borders(tbl, color="94A3B8")
     cell = tbl.rows[0].cells[0]
     set_cell_background(cell, "F1F5F9")
     set_cell_margins(cell, top=120, bottom=120, left=180, right=180)
@@ -109,15 +106,15 @@ def add_callout(doc, text, title=""):
     p.paragraph_format.line_spacing = 1.15
     p.paragraph_format.space_after = Pt(2)
     if title:
-        r_t = p.add_run(f"📌 {title}\n")
+        r_t = p.add_run(f"{title}\n")
         r_t.font.name = 'Times New Roman'
         r_t.font.size = Pt(11.5)
         r_t.bold = True
-        r_t.font.color.rgb = RGBColor(30, 41, 59)
+        r_t.font.color.rgb = RGBColor(15, 23, 42)
     r_b = p.add_run(text)
     r_b.font.name = 'Times New Roman'
     r_b.font.size = Pt(11)
-    r_b.font.color.rgb = RGBColor(51, 65, 85)
+    r_b.font.color.rgb = RGBColor(30, 41, 59)
     p_space = doc.add_paragraph()
     p_space.paragraph_format.space_after = Pt(4)
 
@@ -126,6 +123,7 @@ def add_code_box(doc, code_str, caption):
     p_cap = doc.add_paragraph()
     p_cap.paragraph_format.space_before = Pt(8)
     p_cap.paragraph_format.space_after = Pt(4)
+    p_cap.paragraph_format.keep_with_next = True
     r_cap = p_cap.add_run(caption)
     r_cap.font.name = 'Times New Roman'
     r_cap.font.size = Pt(10.5)
@@ -136,27 +134,28 @@ def add_code_box(doc, code_str, caption):
     set_table_borders(tbl, color="94A3B8")
     cell = tbl.rows[0].cells[0]
     set_cell_background(cell, "0F172A")
-    set_cell_margins(cell, top=140, bottom=140, left=180, right=180)
+    set_cell_margins(cell, top=130, bottom=130, left=160, right=160)
     p = cell.paragraphs[0]
     p.paragraph_format.line_spacing = 1.05
     p.paragraph_format.space_after = Pt(0)
     r_c = p.add_run(code_str.strip())
     r_c.font.name = 'Consolas'
-    r_c.font.size = Pt(9.5)
+    r_c.font.size = Pt(9.0)
     r_c.font.color.rgb = RGBColor(226, 232, 240)
 
     p_post = doc.add_paragraph()
     p_post.paragraph_format.space_after = Pt(4)
 
 
-def add_image_box(doc, img_path, caption, width_in=6.2):
+def add_image_box(doc, img_path, caption, width_in=5.8):
     if not os.path.exists(img_path):
         print(f"[!] Предупреждение: изображение не найдено {img_path}")
         return
     p_img = doc.add_paragraph()
     p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_img.paragraph_format.space_before = Pt(10)
+    p_img.paragraph_format.space_before = Pt(8)
     p_img.paragraph_format.space_after = Pt(4)
+    p_img.paragraph_format.keep_with_next = True
     run_img = p_img.add_run()
     run_img.add_picture(img_path, width=Inches(width_in))
 
@@ -169,62 +168,106 @@ def add_image_box(doc, img_path, caption, width_in=6.2):
     r_cap.italic = True
 
 
+def render_styled_table(doc, headers, rows_data, col_widths_in, green_last_col=False):
+    table = doc.add_table(rows=len(rows_data) + 1, cols=len(headers))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_table_borders(table, color="94A3B8")
+
+    for idx, title in enumerate(headers):
+        cell = table.rows[0].cells[idx]
+        set_cell_background(cell, "1E293B")
+        set_cell_margins(cell, 100, 100, 110, 110)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(title)
+        r.font.name = 'Times New Roman'
+        r.font.size = Pt(10.5)
+        r.bold = True
+        r.font.color.rgb = RGBColor(255, 255, 255)
+
+    for row_idx, row_vals in enumerate(rows_data, start=1):
+        bg = "F8FAFC" if row_idx % 2 == 1 else "FFFFFF"
+        for col_idx, val in enumerate(row_vals):
+            cell = table.rows[row_idx].cells[col_idx]
+            set_cell_background(cell, bg)
+            set_cell_margins(cell, 80, 80, 100, 100)
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            r = p.add_run(val)
+            r.font.name = 'Times New Roman'
+            r.font.size = Pt(9.5)
+            if green_last_col and col_idx == len(headers) - 1:
+                r.bold = True
+                if "Пройден" in val or "Соответствует полностью" in val or "Завершен" in val:
+                    r.font.color.rgb = RGBColor(16, 125, 85)
+                elif "Частично" in val or "В планах" in val:
+                    r.font.color.rgb = RGBColor(180, 83, 9)
+
+    for row in table.rows:
+        for idx, width_val in enumerate(col_widths_in):
+            row.cells[idx].width = Inches(width_val)
+
+    p_sp = doc.add_paragraph()
+    p_sp.paragraph_format.space_after = Pt(4)
+
+
 def build_title_page(doc):
-    p_top = doc.add_paragraph()
-    p_top.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_top = p_top.add_run(
-        "ДЕПАРТАМЕНТ ОБРАЗОВАНИЯ И НАУКИ ГОРОДА МОСКВЫ\n"
-        "ГБПОУ «КОЛЛЕДЖ СВЯЗИ № 54» ИМЕНИ П.М. ВОСТРУХИНА\n"
-        "Отделение информационных технологий и телекоммуникаций"
+    title_p1 = doc.add_paragraph()
+    title_p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r1 = title_p1.add_run(
+        "ДЕПАРТАМЕНТ ОБРАЗОВАНИЯ И НАУКИ\n"
+        "ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ ПРОФЕССИОНАЛЬНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ\n\n\n"
     )
-    r_top.font.name = 'Times New Roman'
-    r_top.font.size = Pt(11)
-    r_top.bold = True
+    r1.font.name = 'Times New Roman'
+    r1.font.size = Pt(11)
+    r1.bold = True
 
-    p_div = doc.add_paragraph()
-    p_div.paragraph_format.space_before = Pt(80)
+    title_p2 = doc.add_paragraph()
+    title_p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r2 = title_p2.add_run("ОТЧЕТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ\n")
+    r2.font.name = 'Times New Roman'
+    r2.font.size = Pt(16)
+    r2.bold = True
 
-    p_main = doc.add_paragraph()
-    p_main.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_main = p_main.add_run("ОТЧЕТ ПО ПРОИЗВОДСТВЕННОЙ ПРАКТИКЕ\nДЕНЬ 5")
-    r_main.font.name = 'Times New Roman'
-    r_main.font.size = Pt(20)
-    r_main.bold = True
-    r_main.font.color.rgb = RGBColor(15, 23, 42)
-
-    p_sub = doc.add_paragraph()
-    p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_sub.paragraph_format.space_before = Pt(12)
-    p_sub.paragraph_format.space_after = Pt(100)
-    r_sub = p_sub.add_run(
-        "Тема: «Завершение разработки программных модулей и интеграция в единое приложение»\n"
-        "Проект: «Система контроля и распределения задач для командной разработки (TaskPulse)»"
+    r2_sub = title_p2.add_run(
+        "День 5. Завершение разработки программных модулей и интеграция в единое приложение\n\n"
     )
-    r_sub.font.name = 'Times New Roman'
-    r_sub.font.size = Pt(13)
-    r_sub.font.color.rgb = RGBColor(51, 65, 85)
+    r2_sub.font.name = 'Times New Roman'
+    r2_sub.font.size = Pt(13)
+    r2_sub.bold = True
 
-    p_info = doc.add_paragraph()
-    p_info.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    p_info.paragraph_format.line_spacing = 1.2
-    p_info.paragraph_format.space_after = Pt(80)
-    r_info = p_info.add_run(
+    title_theme = doc.add_paragraph()
+    title_theme.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r_theme_lbl = title_theme.add_run("Тема индивидуального программного проекта:\n")
+    r_theme_lbl.font.name = 'Times New Roman'
+    r_theme_lbl.font.size = Pt(12)
+    r_theme_val = title_theme.add_run(
+        "«Система контроля и распределения задач для командной разработки\n"
+        "(Lightweight Issue Tracker / Kanban) — TaskPulse»\n\n\n\n"
+    )
+    r_theme_val.font.name = 'Times New Roman'
+    r_theme_val.font.size = Pt(14)
+    r_theme_val.bold = True
+
+    p_meta = doc.add_paragraph()
+    p_meta.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p_meta.paragraph_format.line_spacing = 1.3
+    r_meta = p_meta.add_run(
         "Выполнил: студент группы ИСП 431\n"
         "Специальность: 09.02.07\n"
         "«Информационные системы и программирование»\n"
-        "Коновалов П.С.\n\n"
+        "Коновалов П. С.\n\n"
         "Проверил: преподаватель\n"
-        "Роман Владимирович\n"
-        "Оценка: ___________________"
+        "Роман Владимирович\n\n\n\n\n"
     )
-    r_info.font.name = 'Times New Roman'
-    r_info.font.size = Pt(12)
+    r_meta.font.name = 'Times New Roman'
+    r_meta.font.size = Pt(12)
 
-    p_bot = doc.add_paragraph()
-    p_bot.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_bot = p_bot.add_run("Москва, 2026 г.")
-    r_bot.font.name = 'Times New Roman'
-    r_bot.font.size = Pt(12)
+    p_city = doc.add_paragraph()
+    p_city.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r_city = p_city.add_run("2026 г.")
+    r_city.font.name = 'Times New Roman'
+    r_city.font.size = Pt(12)
 
     doc.add_page_break()
 
@@ -232,513 +275,455 @@ def build_title_page(doc):
 def build_day5_report():
     doc = docx.Document()
 
-    # Поля страницы по ГОСТ
-    sections = doc.sections
-    for section in sections:
-        section.top_margin = Inches(0.79)     # 2 см
-        section.bottom_margin = Inches(0.79)  # 2 см
-        section.left_margin = Inches(1.18)    # 3 см
-        section.right_margin = Inches(0.59)   # 1.5 см
+    for section in doc.sections:
+        section.top_margin = Inches(0.79)     # 20 mm
+        section.bottom_margin = Inches(0.79)  # 20 mm
+        section.left_margin = Inches(1.18)    # 30 mm
+        section.right_margin = Inches(0.59)   # 15 mm
 
-    print("[*] Формирование титульного листа...")
+    print("[*] Формирование титульного листа по стандарту Дней 1-4...")
     build_title_page(doc)
 
-    print("[*] Формирование основного содержания отчета Дня 5...")
-
-    # Раздел 1. Введение и цели работы
-    add_header(doc, "1. Введение и цель работы", level=1)
-    add_body_p(doc, 
-        "В рамках пятого дня производственной практики осуществляется ключевой этап жизненного цикла разработки "
-        "программного обеспечения — финальная доработка программных компонентов, устранение функциональных дефицитов, "
-        "построение централизованного фасада приложения (Application Orchestrator / DI Container), реализация единой "
-        "точки запуска (Single Entry Point) и проведение комплексного интеграционного тестирования сквозных пользовательских "
-        "сценариев. В качестве объекта разработки выступает программный комплекс «TaskPulse» — легковесный трекер задач и "
-        "инструмент канбан-управления для гибких IT-команд.",
-        bold_prefix="Цель практической работы: "
+    # 1. Тема и цель работы
+    add_header(doc, "1. Тема и цель работы", level=1)
+    add_body_p(
+        doc,
+        "Завершение реализации программных компонентов, создание единой точки входа приложения "
+        "и интеграция отдельных модулей в единую программную систему «TaskPulse» (DevFlow Tracker).",
+        bold_prefix="Тема дня: ",
     )
-    add_body_p(doc,
-        "1. Провести детальный аудит состояния модулей Auth, Tasks и TimeTracking, разработанных в День 4;\n"
-        "2. Устранить функциональные разрывы (добавить поиск/фильтрацию тикетов и расчет Burndown метрик спринта);\n"
-        "3. Реализовать фасад TaskPulseApp (src/app.py) с внедрением зависимостей и сессионным контекстом безопасности;\n"
-        "4. Разработать главную точку входа (src/main.py) с поддержкой автоматической E2E демонстрации и интерактивного CLI;\n"
-        "5. Выполнить сквозную интеграцию не менее трех компонентов системы с передачей типизированных данных;\n"
-        "6. Провести первичное тестирование не менее пяти ключевых сквозных сценариев и составить матрицу соответствия архитектуре;\n"
-        "7. Обеспечить покрытие автоматизированными тестами свыше 80% по стандарту TDD (Everything Claude Code);\n"
-        "8. Зафиксировать изменения в Git-репозитории с оформлением коммита по спецификации Conventional Commits.",
-        bold_prefix="Основные задачи дня:\n",
-        indent=False
+    add_body_p(
+        doc,
+        "Получить практические навыки интеграции программных модулей, научиться организовывать "
+        "взаимодействие между отдельными компонентами через централизованный фасад и внедрение зависимостей, "
+        "создавать единую точку запуска приложения и проводить первичное тестирование интеграции "
+        "не менее чем по пяти сквозным пользовательским сценариям.",
+        bold_prefix="Цель работы: ",
     )
 
-    # Раздел 2. Анализ текущего состояния проекта и аудит модулей
-    add_header(doc, "2. Анализ текущего состояния проекта и аудит модулей", level=1)
-    add_body_p(doc,
-        "На этапе завершения четвертого дня практики в проекте была сформирована базовая трехслойная архитектура, включающая "
-        "чистые доменные контракты (src/domain/contracts.py), иерархию типизированных исключений (src/domain/exceptions.py) "
-        "и три изолированных модуля. Однако компоненты функционировали автономно и требовали связывания в единый рабочий "
-        "контур, согласования сессионного контекста и расширения аналитической функциональности. Ниже приведена матрица "
-        "аудита программных компонентов, зафиксированная на начало Дня 5."
+    # 2. Этап 1. Описание текущего состояния проекта и аудит
+    add_header(doc, "2. Анализ текущего состояния проекта и аудит компонентов", level=1)
+    add_body_p(
+        doc,
+        "В соответствии с заданием Дня 5 был выполнен аудит кодовой базы, сформированной в День 4, "
+        "а также проверка соответствия текущих модулей диаграмме компонентов и стандарту CODING_STANDARDS.md. "
+        "Все три базовых доменных модуля присутствовали в директории src/modules/, но работали изолированно "
+        "и требовали доработки для сквозного взаимодействия через фасад.",
     )
 
-    # Таблица аудита компонентов
-    tbl_audit = doc.add_table(rows=4, cols=4)
-    tbl_audit.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_audit, color="94A3B8")
-
-    headers_audit = ["Компонент (Модуль)", "Реализованная функциональность", "Необходимые доработки", "Статус готовности"]
-    for i, h in enumerate(headers_audit):
-        cell = tbl_audit.rows[0].cells[i]
-        set_cell_background(cell, "1E293B")
-        set_cell_margins(cell, 100, 100, 120, 120)
-        p = cell.paragraphs[0]
-        r = p.add_run(h)
-        r.font.name = 'Times New Roman'
-        r.font.size = Pt(10.5)
-        r.bold = True
-        r.font.color.rgb = RGBColor(255, 255, 255)
-
-    audit_data = [
-        ("Auth Module\n(src/modules/auth)",
-         "Хэширование PBKDF2-HMAC-SHA256 (100k), генерация соли, валидация RFC-email, выдача криптографического токена AuthSession, RBAC-роли.",
-         "Добавление срока жизни токенов (expires_at), методы get_user() и get_user_by_username() для извлечения профиля по ID.",
-         "95% (Доработан)"),
-        ("Tasks Module\n(src/modules/tasks)",
-         "Жизненный цикл задач (BACKLOG->TODO->IN_PROGRESS->CODE_REVIEW->DONE), валидация длины и оценки, контроль WIP-лимитов.",
-         "Реализация метода filter_tasks() для фильтрации по статусу/приоритету/исполнителю, и метода get_board() для раскладки Канбан-доски.",
-         "92% (Доработан)"),
-        ("Time Tracking Module\n(src/modules/time_tracking)",
-         "Списание времени по задачам, пересчет spent_minutes и remaining_minutes, вычисление прогресса выполнения в процентах.",
-         "Реализация модуля аналитики calculate_sprint_burndown() для оценки остаточной трудоемкости спринта и закрытия скоупа.",
-         "90% (Доработан)"),
+    audit_headers = [
+        "Модуль / Компонент",
+        "Состояние на начало Дня 5",
+        "Выявленные проблемы и выполненные доработки",
+        "Статус готовности",
     ]
+    audit_rows = [
+        (
+            "Модуль авторизации\n(src/modules/auth)",
+            "Реализован частично (хэширование PBKDF2 и базовый вход)",
+            "Добавлены методы get_user(), get_user_by_username(), проверка срока действия сессии is_session_valid() с TTL из AppConfig, приведены ошибки короткого пароля к ValidationError.",
+            "Завершен (100%)",
+        ),
+        (
+            "Модуль задач и Kanban\n(src/modules/tasks)",
+            "Реализован базовый жизненный цикл и WIP-лимиты",
+            "Добавлены фильтрация и поиск filter_tasks(), раскладка доски get_board(), поиск по ключу и ID find_task(), публичные методы list_tasks() и save_task() (устранено обращение к _tasks).",
+            "Завершен (100%)",
+        ),
+        (
+            "Модуль учета времени\n(src/modules/time_tracking)",
+            "Реализована регистрация Worklog и прогресс задачи",
+            "Реализована функция calculate_sprint_burndown() для аналитики спринта, обновлен TimeTrackingService для работы через публичный интерфейс TaskService.save_task().",
+            "Завершен (100%)",
+        ),
+        (
+            "Фасад и точка входа\n(src/app.py, src/main.py)",
+            "В main.py был только линейный прототип без DI-фасада и меню",
+            "Создан фасад TaskPulseApp (DI, сессионный контекст, RBAC), реализована единая точка входа main.py с режимами --demo и --interactive (устранен баг с несуществующим статусом, функции < 50 строк).",
+            "Завершен (100%)",
+        ),
+    ]
+    render_styled_table(doc, audit_headers, audit_rows, [1.4, 1.5, 2.7, 1.1], green_last_col=True)
 
-    for row_idx, data in enumerate(audit_data, start=1):
-        for col_idx, text in enumerate(data):
-            cell = tbl_audit.rows[row_idx].cells[col_idx]
-            if row_idx % 2 == 1:
-                set_cell_background(cell, "F8FAFC")
-            else:
-                set_cell_background(cell, "FFFFFF")
-            set_cell_margins(cell, 90, 90, 110, 110)
-            p = cell.paragraphs[0]
-            r = p.add_run(text)
-            r.font.name = 'Times New Roman'
-            r.font.size = Pt(10)
-            if col_idx == 3:
-                r.bold = True
-                r.font.color.rgb = RGBColor(16, 185, 129)
-
-    add_body_p(doc,
-        "По результатам аудита было принято архитектурное решение не перегружать отдельные сервисы перекрестными вызовами "
-        "напрямую (во избежание циклических зависимостей Circular Dependency), а применить классический паттерн проектирования "
-        "«Фасад» (Facade) в сочетании с внедрением зависимостей (Dependency Injection).",
-        indent=True
-    )
-
-    # Раздел 3. Перечень завершенных программных модулей
+    # 3. Этап 2. Перечень завершенных программных модулей
     add_header(doc, "3. Перечень завершенных программных модулей", level=1)
-    add_body_p(doc,
-        "В соответствии с этапом 2 технического задания функциональность всех компонентов была расширена и подготовлена "
-        "к бесшовной интеграции. Ниже приведено описание каждого завершенного модуля системы:"
+    add_body_p(
+        doc,
+        "По завершении этапа доработки и рефакторинга по правилам Clean Code и Everything Claude Code "
+        "(размер функций не более 50 строк, глубина вложенности не более 2 уровней, строгая иммутабельность "
+        "контрактов @dataclass(frozen=True)) полностью готовы к работе следующие программные модули:",
+    )
+    add_body_p(
+        doc,
+        "Управляет учетными записями, криптостойким хэшированием паролей PBKDF2-HMAC-SHA256 с солью, "
+        "защищенной сверкой digests через secrets.compare_digest() и жизненным циклом сессионных токенов "
+        "с контролем времени истечения expires_at.",
+        bold_prefix="1. Auth Module (src/modules/auth/): ",
+    )
+    add_body_p(
+        doc,
+        "Реализует создание тикетов с автогенерацией ключа TP-XXX, проверку допустимости переходов "
+        "статусов (BACKLOG -> TODO -> IN_PROGRESS -> CODE_REVIEW -> DONE), защиту WIP-лимитов колонок, "
+        "фильтрацию по атрибутам и поиск задач как по внутреннему ID, так и по ключу вида TP-101.",
+        bold_prefix="2. Tasks & Kanban Module (src/modules/tasks/): ",
+    )
+    add_body_p(
+        doc,
+        "Фиксирует записи рабочего времени (Worklog), пересчитывает агрегаты spent_minutes и remaining_minutes "
+        "через чистые функции доменной модели и формирует сводную аналитику спринта calculate_sprint_burndown().",
+        bold_prefix="3. Time Tracking Module (src/modules/time_tracking/): ",
+    )
+    add_body_p(
+        doc,
+        "Объединяет три доменных сервиса в единую программную систему с внедрением зависимостей, хранением "
+        "контекста текущей сессии и проверкой ролевого доступа перед выполнением каждой операции.",
+        bold_prefix="4. Application Orchestrator / Facade (src/app.py): ",
     )
 
-    add_body_p(doc,
-        "Отвечает за регистрацию, хранение учетных записей, проверку аутентификационных данных и управление жизненным "
-        "циклом сессий. В модуль интегрировано криптографическое хэширование паролей с уникальной солью (16 байт) и "
-        "безопасная сверка хэшей через функцию secrets.compare_digest(), исключающая уязвимости типа Timing Attack. Модуль "
-        "генерирует криптографически стойкие 24-байтные токены и проверяет права пользователей на основе ролевой модели (RBAC).",
-        bold_prefix="1. Модуль аутентификации и безопасности (src/modules/auth): "
+    # 4. Этап 3. Описание точки входа приложения
+    add_header(doc, "4. Описание единой точки входа приложения (Single Entry Point)", level=1)
+    add_body_p(
+        doc,
+        "Единой точкой запуска всего программного комплекса выступает модуль src/main.py. При старте он "
+        "разбирает аргументы командной строки, считывает системную конфигурацию через load_config() "
+        "из config/settings.py (адрес БД, лимиты WIP по умолчанию, параметры хэширования и срок действия сессии), "
+        "инициализирует фасад TaskPulseApp и обеспечивает централизованный перехват исключений с возвратом "
+        "корректного кода завершения процесса (0 при успехе, 1 при критическом сбое).",
     )
-    add_body_p(doc,
-        "Реализует доменную логику канбан-управления разработкой. Обеспечивает генерацию задач в бэклоге с уникальными ключами "
-        "вида TP-101, контроль матрицы допустимых переходов статусов (VALID_STATUS_TRANSITIONS), валидацию входных данных "
-        "(название от 3 до 120 символов, неотрицательная трудоемкость) и строгое соблюдение лимитов незавершенного производства "
-        "(WIP Limits). Доработанный метод filter_tasks() обеспечивает поиск тикетов по атрибутам и текстовым запросам.",
-        bold_prefix="2. Модуль управления задачами и Канбан-доски (src/modules/tasks): "
-    )
-    add_body_p(doc,
-        "Обеспечивает точную фиксацию затраченного сотрудниками времени, привязку списаний к тикетам и автоматический "
-        "пересчет метрик задачи (spent_minutes увеличивается, remaining_minutes уменьшается). Аналитический блок пополнился "
-        "функцией calculate_sprint_burndown(), вычисляющей общую запланированную емкость, фактически отработанное время, остаток "
-        "трудоемкости спринта и процент выполнения запланированного объема.",
-        bold_prefix="3. Модуль учета трудозатрат и аналитики (src/modules/time_tracking): "
-    )
-
-    # Раздел 4. Описание точки входа приложения (Single Entry Point) и фасада
-    add_header(doc, "4. Точка входа приложения (Single Entry Point) и фасад системы", level=1)
-    add_body_p(doc,
-        "Для устранения разрозненности запуска и организации единого централизованного управления был разработан фасад "
-        "TaskPulseApp (src/app.py) и исполняемый файл main.py, реализующий концепцию единой точки входа (Single Entry Point). "
-        "Фасад инкапсулирует сложность взаимодействия модулей, управляет контекстом сессии пользователя (current_user, "
-        "current_session) и автоматически транслирует ролевые проверки в нижележащие сервисы.",
-        bold_prefix="Архитектурное решение: "
-    )
-    add_body_p(doc,
-        "Файл main.py поддерживает два взаимодополняющих режима функционирования:\n"
-        "• Автоматический режим (по умолчанию или --demo): последовательно выполняет сквозной прогон всех пяти регламентированных "
-        "пользовательских сценариев, валидирует отклики системы и выводит форматированный аналитический отчет спринта;\n"
-        "• Интерактивный режим (--interactive): запускает консольное меню для оператора, позволяющее в интерактивном режиме "
-        "создавать задачи, менять статусы, списывать время и просматривать доску в реальном времени.",
-        indent=True
+    add_body_p(
+        doc,
+        "Точка входа работает в двух режимах:\n"
+        "• Автоматический демонстрационный режим (python -m src.main или --demo): последовательно запускает "
+        "пять сквозных сценариев интеграции, проверяет работу RBAC и WIP-лимитов и выводит отчет Burndown;\n"
+        "• Интерактивное консольное меню (python -m src.main --interactive): предоставляет оператору диалоговый "
+        "интерфейс для просмотра Канбан-доски, создания задач, изменения статусов (BACKLOG..DONE), списания "
+        "рабочего времени, смены пользователя и корректного выхода по команде «0».",
+        indent=False,
     )
 
-    # Фрагменты кода
+    # 5. Фрагменты исходного кода
     add_header(doc, "5. Фрагменты исходного кода интеграции", level=1)
-    add_body_p(doc,
-        "Ниже приведены ключевые листинги программного кода, демонстрирующие реализацию паттерна Facade, механизм внедрения "
-        "зависимостей и организацию единой точки запуска приложения."
+    add_body_p(
+        doc,
+        "Ниже приведены актуальные фрагменты кода фасада интеграции (src/app.py), единой точки запуска "
+        "(src/main.py) и функции расчета спринта (src/modules/time_tracking/analytics.py).",
     )
 
     code_app = (
         "class TaskPulseApp:\n"
-        "    '''Фасад и оркестратор ядра системы TaskPulse.'''\n"
+        "    \"\"\"Фасад и оркестратор ядра системы TaskPulse (DI + RBAC + Session Context).\"\"\"\n"
         "    def __init__(self, config=None, auth_service=None, task_service=None, time_service=None):\n"
-        "        self.config = config or load_config()\n"
-        "        self.auth_service = auth_service or AuthService()\n"
-        "        self.task_service = task_service or TaskService()\n"
-        "        self.time_service = time_service or TimeTrackingService(self.task_service)\n"
+        "        self.config: AppConfig = config or load_config()\n"
+        "        self.auth_service: AuthService = auth_service or AuthService()\n"
+        "        self.task_service: TaskService = task_service or TaskService()\n"
+        "        self.time_service: TimeTrackingService = time_service or TimeTrackingService(self.task_service)\n"
         "        self._current_user: Optional[User] = None\n"
         "        self._current_session: Optional[AuthSession] = None\n"
         "        self._configure_kanban_limits()\n\n"
         "    def login(self, username: str, password: str) -> AuthSession:\n"
-        "        session = self.auth_service.authenticate(username, password)\n"
-        "        user = self.auth_service.get_user(session.user_id)\n"
-        "        self._current_session, self._current_user = session, user\n"
+        "        session = self.auth_service.authenticate(\n"
+        "            username, password, expiry_minutes=self.config.jwt_expiry_minutes\n"
+        "        )\n"
+        "        self._current_session = session\n"
+        "        self._current_user = self.auth_service.get_user(session.user_id)\n"
         "        return session\n\n"
-        "    def create_ticket(self, project_id, title, description, priority, task_type, estimated_hours) -> Task:\n"
-        "        user = self._require_auth()\n"
-        "        return self.task_service.create_task(\n"
-        "            project_id=project_id, title=title, description=description,\n"
-        "            priority=priority, task_type=task_type, estimated_hours=estimated_hours,\n"
-        "            creator_id=user.id, actor_role=user.role\n"
-        "        )\n\n"
-        "    def move_ticket(self, task_id: str, new_status: TaskStatus) -> Task:\n"
-        "        user = self._require_auth()\n"
-        "        return self.task_service.move_task_status(task_id, new_status, user.role)\n\n"
-        "    def log_spent_time(self, task_id: str, duration_minutes: int, comment: str = '') -> Worklog:\n"
-        "        user = self._require_auth()\n"
-        "        return self.time_service.log_work(task_id, duration_minutes, user.id, comment, user.role)"
+        "    def _require_auth(self) -> User:\n"
+        "        if not self._current_user or not self._current_session:\n"
+        "            raise PermissionDeniedError('Операция запрещена: пользователь не аутентифицирован.')\n"
+        "        if not self.auth_service.is_session_valid(self._current_session.token):\n"
+        "            self.logout()\n"
+        "            raise PermissionDeniedError('Срок действия сессии истек. Выполните повторный вход.')\n"
+        "        return self._current_user\n\n"
+        "    def get_sprint_metrics(self, capacity_hours: float = 40.0) -> Dict[str, Any]:\n"
+        "        return calculate_sprint_burndown(self.task_service.list_tasks(), capacity_hours)"
     )
-    add_code_box(doc, code_app, "Листинг 1 — Реализация оркестратора и фасада приложения (src/app.py)")
+    add_code_box(doc, code_app, "Листинг 1 — Фасад интеграции модулей и управление сессией (src/app.py)")
 
-    code_burndown = (
-        "def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[str, Any]:\n"
-        "    '''Рассчитывает аналитические метрики спринта и данные Burndown.'''\n"
-        "    total_estimated_min = sum(t.estimated_minutes for t in tasks)\n"
-        "    total_spent_min = sum(t.spent_minutes for t in tasks)\n"
-        "    total_remaining_min = sum(t.remaining_minutes for t in tasks)\n"
-        "    planned_hours = round(total_estimated_min / 60.0, 2)\n"
-        "    spent_hours = round(total_spent_min / 60.0, 2)\n"
-        "    remaining_hours = round(total_remaining_min / 60.0, 2)\n"
-        "    completed_count = sum(1 for t in tasks if t.status == TaskStatus.DONE)\n"
-        "    rate = round(min(100.0, (spent_hours / planned_hours) * 100.0), 1) if planned_hours > 0 else 0.0\n"
-        "    return {\n"
-        "        'planned_hours': planned_hours, 'spent_hours': spent_hours, 'remaining_hours': remaining_hours,\n"
-        "        'capacity_hours': round(capacity_hours, 2), 'completed_tasks': completed_count,\n"
-        "        'total_tasks': len(tasks), 'completion_rate': rate,\n"
-        "    }"
+    code_main = (
+        "def run_e2e_integration_demo() -> None:\n"
+        "    \"\"\"Выполняет автоматический сквозной прогон 5 обязательных сценариев.\"\"\"\n"
+        "    config = load_config()\n"
+        "    print_banner(config.app_version, config.environment)\n\n"
+        "    app = _run_scenario_1_init(config)\n"
+        "    dev_user = _run_scenario_2_auth(app)\n"
+        "    tasks = _run_scenario_3_tasks(app)\n"
+        "    _run_scenario_4_kanban(app, dev_user.id, tasks)\n"
+        "    _run_scenario_5_burndown(app, tasks[0])\n\n"
+        "def main() -> int:\n"
+        "    parser = argparse.ArgumentParser(description='TaskPulse Issue Tracker & Kanban')\n"
+        "    parser.add_argument('--interactive', action='store_true', help='Интерактивное меню CLI')\n"
+        "    parser.add_argument('--demo', action='store_true', help='Автоматическое демо')\n"
+        "    args = parser.parse_args()\n"
+        "    try:\n"
+        "        run_interactive_cli() if args.interactive else run_e2e_integration_demo()\n"
+        "        return 0\n"
+        "    except Exception as err:\n"
+        "        print(f'[КРИТИЧЕСКАЯ ОШИБКА ПРИЛОЖЕНИЯ]: {err}')\n"
+        "        return 1"
     )
-    add_code_box(doc, code_burndown, "Листинг 2 — Аналитический алгоритм расчета метрик спринта Burndown (src/modules/time_tracking/analytics.py)")
+    add_code_box(doc, code_main, "Листинг 2 — Единая точка входа и обработка ошибок запуска (src/main.py)")
 
-    # Раздел 6. Описание взаимодействия между модулями и архитектурная схема
-    add_header(doc, "6. Архитектурная схема взаимодействия модулей", level=1)
-    add_body_p(doc,
-        "Взаимодействие компонентов в интегрированной системе построено на принципах слабой связанности (Loose Coupling) "
-        "и высокой зацепленности (High Cohesion). Единая точка входа передает поток управления фасаду TaskPulseApp. Фасад "
-        "обращается к AuthService для верификации прав, передает идентификаторы в TaskService для модификации состояния задач "
-        "и координирует TimeTrackingService для регистрации списаний времени. Обмен информацией между модулями происходит "
-        "исключительно через неизменяемые доменные контракты (DTO User, Task, Worklog, AuthSession).",
-        indent=True
-    )
-
-    diagram_arch = os.path.join(os.path.dirname(__file__), "docs", "diagrams", "module_integration_architecture.png")
-    add_image_box(doc, diagram_arch, "Рисунок 1 — Архитектурная схема интеграции модулей через фасад TaskPulseApp")
-
-    # Раздел 7. Скриншот структуры проекта
-    add_header(doc, "7. Физическая структура каталогов и файлов проекта", level=1)
-    add_body_p(doc,
-        "На момент завершения Дня 5 файловая структура программного комплекса строго упорядочена в соответствии со стандартами "
-        "чистой модульной архитектуры. Выделены директории конфигурации (config), документации и отчетов (docs), исходного "
-        "кода (src) и комплексных тестов (tests).",
-        indent=True
+    # 6. Взаимодействие между модулями
+    add_header(doc, "6. Описание взаимодействия между модулями", level=1)
+    add_body_p(
+        doc,
+        "Взаимодействие модулей организовано по схеме «Фасад + Внедрение зависимостей». Точка входа "
+        "main.py взаимодействует исключительно с фасадом TaskPulseApp. При вызове операций над задачами "
+        "фасад сначала обращается к AuthService для валидации сессии и получения роли пользователя, "
+        "затем передает типизированный запрос в TaskService или TimeTrackingService. В свою очередь "
+        "TimeTrackingService получает ссылку на TaskService через конструктор (DI), находит целевую "
+        "задачу через find_task(), пересчитывает агрегаты через чистую функцию log_work_time() "
+        "и сохраняет новый иммутабельный экземпляр через публичный метод save_task().",
     )
 
-    diagram_tree = os.path.join(os.path.dirname(__file__), "docs", "diagrams", "project_tree_day5.png")
-    add_image_box(doc, diagram_tree, "Рисунок 2 — Снимок структуры каталогов и файлов проекта на День 5 (tree /F)")
+    arch_img = os.path.join(BASE_DIR, "docs", "diagrams", "module_integration_architecture.png")
+    add_image_box(doc, arch_img, "Рисунок 1 — Архитектурная схема взаимодействия модулей через фасад TaskPulseApp", width_in=6.2)
 
-    # Раздел 8. Скриншоты работающего приложения
-    add_header(doc, "8. Результаты запуска приложения через единую точку входа", level=1)
-    add_body_p(doc,
-        "При запуске файла main.py инициируется сквозная интеграционная сессия, в процессе которой последовательно проверяются "
-        "все подсистемы: от инициализации параметров БД и WIP-лимитов до ролевой аутентификации, генерации задач, перемещения "
-        "карточек по Kanban-доске и формирования финального отчета Burndown спринта. На Рисунке 3 представлен снимок реального "
-        "консольного вывода приложения.",
-        indent=True
+    # 7. Скриншот структуры проекта
+    add_header(doc, "7. Структура проекта на момент интеграции", level=1)
+    add_body_p(
+        doc,
+        "На Рисунке 2 приведено актуальное дерево файлов и каталогов проекта на диске, отражающее "
+        "организацию модулей (src/modules), доменных контрактов (src/domain), фасада и точки входа "
+        "(src/app.py, src/main.py), конфигурации (config), документации и тестов.",
     )
+    tree_img = os.path.join(BASE_DIR, "docs", "diagrams", "project_tree_day5.png")
+    add_image_box(doc, tree_img, "Рисунок 2 — Актуальная структура каталогов и файлов проекта TaskPulse", width_in=5.5)
 
-    diagram_console = os.path.join(os.path.dirname(__file__), "docs", "diagrams", "console_demo_screenshot.png")
-    add_image_box(doc, diagram_console, "Рисунок 3 — Скриншот работы консольного интерфейса main.py (Сценарии 1–5)")
-
-    # Раздел 9. Таблица результатов тестирования (5 сценариев)
-    add_header(doc, "9. Первичное тестирование интеграции и матрица сценариев", level=1)
-    add_body_p(doc,
-        "В соответствии с техническим заданием проведена проверка пяти обязательных пользовательских сценариев. Все сценарии "
-        "были протестированы как вручную через точку входа main.py, так и автоматически с помощью фреймворка pytest в рамках "
-        "тестового набора tests/test_integration_day5.py. В таблице ниже зафиксированы результаты верификации."
+    # 8. Скриншоты запущенного приложения и автотестов
+    add_header(doc, "8. Скриншоты работающего приложения и прогона тестов", level=1)
+    add_body_p(
+        doc,
+        "При запуске единой точки входа python -m src.main приложение автоматически проходит все 5 "
+        "интеграционных сценариев и формирует аналитический отчет спринта. На Рисунке 3 показан полный "
+        "вывод терминала, на Рисунке 4 — результаты запуска всех 26 автоматических тестов pytest с "
+        "отчетом о физическом покрытии кода (91% суммарно, 100% покрытие фасада src/app.py).",
     )
+    console_img = os.path.join(BASE_DIR, "docs", "diagrams", "console_demo_screenshot.png")
+    add_image_box(doc, console_img, "Рисунок 3 — Вывод терминала при запуске приложения (python -m src.main)", width_in=5.6)
 
-    tbl_tests = doc.add_table(rows=6, cols=4)
-    tbl_tests.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_tests, color="94A3B8")
+    pytest_img = os.path.join(BASE_DIR, "docs", "diagrams", "pytest_coverage_screenshot.png")
+    add_image_box(doc, pytest_img, "Рисунок 4 — Результаты выполнения 26 тестов pytest и замер покрытия (91%)", width_in=5.6)
 
-    headers_tests = ["Сценарий", "Ожидаемый результат", "Фактический результат", "Статус"]
-    for i, h in enumerate(headers_tests):
-        cell = tbl_tests.rows[0].cells[i]
-        set_cell_background(cell, "1E293B")
-        set_cell_margins(cell, 100, 100, 120, 120)
-        p = cell.paragraphs[0]
-        r = p.add_run(h)
-        r.font.name = 'Times New Roman'
-        r.font.size = Pt(10.5)
-        r.bold = True
-        r.font.color.rgb = RGBColor(255, 255, 255)
-
+    # 9. Таблица результатов первичного тестирования
+    add_header(doc, "9. Таблица результатов первичного тестирования (5 сценариев)", level=1)
+    add_body_p(
+        doc,
+        "Проверка сценариев выполнялась как при запуске единой точки входа (main.py), так и в составе "
+        "автоматизированных интеграционных тестов (tests/test_integration_day5.py).",
+    )
+    test_headers = ["№", "Сценарий", "Ожидаемый результат", "Фактический результат", "Статус"]
     test_rows = [
-        ("Сценарий 1.\nИнициализация приложения и DI-контейнера",
-         "Корректная загрузка настроек из AppConfig (DB, JWT, WIP=3). Безошибочное создание экземпляров AuthService, TaskService и TimeTrackingService.",
-         "Конфигурация успешно загружена в память. Сервисы связаны через DI без циклических ссылок. Инициализирован фасад TaskPulseApp.",
-         "Пройден"),
-        ("Сценарий 2.\nАутентификация и сессионный контекст RBAC",
-         "Регистрация Тимлида и Разработчика с хэшированием паролей. Успешный вход по логину/паролю с выдачей AuthSession. Блокировка неверного пароля.",
-         "Выданы сессионные токены с временем жизни expires_at. При неверном пароле выброшено AuthenticationError. Установлен current_user.",
-         "Пройден"),
-        ("Сценарий 3.\nСоздание тикетов в бэклоге с валидацией",
-         "Автогенерация ключей TP-101..TP-103. Расчет estimated_minutes. Выброс ValidationError при пустом заголовке или отрицательной оценке.",
-         "Задачи успешно сформированы в статусе BACKLOG. Валидация отклонила пустые заголовки и некорректную трудоемкость.",
-         "Пройден"),
-        ("Сценарий 4.\nДвижение по Kanban и контроль WIP-лимитов",
-         "Перевод BACKLOG -> TODO -> IN_PROGRESS. Блокировка недопустимых скачков статуса. Блокировка четвертой задачи при лимите WIP = 3.",
-         "Статусы обновлены без мутации исходных сущностей. При попытке перегрузки колонки IN_PROGRESS выброшено WipLimitExceededError.",
-         "Пройден"),
-        ("Сценарий 5.\nСписание времени и аналитика Burndown",
-         "Регистрация списаний 150 мин и 90 мин. Автопересчет spent/remaining. Перевод в DONE. Корректный расчет процента закрытия спринта.",
-         "Трудоемкость пересчитана: списано 4.0 ч, остаток 11.5 ч. Burndown аналитика показала процент выполнения скоупа 25.8%.",
-         "Пройден"),
+        (
+            "1",
+            "Запуск приложения и инициализация DI",
+            "Загрузка AppConfig, связывание AuthService, TaskService, TimeTrackingService в TaskPulseApp без ошибок.",
+            "Конфиг DB=sqlite:///taskpulse.db, WIP_LIMIT=3 загружен; все 3 сервиса инициализированы.",
+            "Пройден",
+        ),
+        (
+            "2",
+            "Регистрация и авторизация (RBAC)",
+            "Регистрация Тимлида и Разработчика с хэшированием пароля, вход в систему, выдача токена с TTL и отказ при неверном пароле.",
+            "Пользователи alex_lead и pavel_dev зарегистрированы; выдан токен с expires_at; неверный пароль отклонен AuthenticationError.",
+            "Пройден",
+        ),
+        (
+            "3",
+            "Создание задач с валидацией",
+            "Создание тикетов в BACKLOG с ключами TP-101..TP-103 и пересчетом часов в минуты; отклонение некорректного ввода.",
+            "Созданы 3 задачи (4 ч, 6 ч, 3.5 ч); пустые заголовки и отрицательные оценки отклоняются ValidationError.",
+            "Пройден",
+        ),
+        (
+            "4",
+            "Движение по Kanban и WIP-лимиты",
+            "Назначение исполнителя, перевод до 3 задач в IN_PROGRESS, блокировка 4-й задачи при превышении лимита WIP=3.",
+            "Назначена TP-101, 3 задачи в IN_PROGRESS; на 4-й задаче сработало WipLimitExceededError.",
+            "Пройден",
+        ),
+        (
+            "5",
+            "Списание времени и Burndown",
+            "Списание 150 мин и 90 мин по TP-101, перевод в DONE, пересчет spent/remaining и расчет метрик Burndown спринта.",
+            "Списано 4.0 ч (остаток 11.5 ч из 15.5 ч по 4 задачам); выполнена 1 задача; закрытие скоупа составило 25.8%.",
+            "Пройден",
+        ),
     ]
+    render_styled_table(doc, test_headers, test_rows, [0.35, 1.35, 2.0, 2.15, 0.85], green_last_col=True)
 
-    for row_idx, data in enumerate(test_rows, start=1):
-        for col_idx, text in enumerate(data):
-            cell = tbl_tests.rows[row_idx].cells[col_idx]
-            if row_idx % 2 == 1:
-                set_cell_background(cell, "F8FAFC")
-            else:
-                set_cell_background(cell, "FFFFFF")
-            set_cell_margins(cell, 90, 90, 110, 110)
-            p = cell.paragraphs[0]
-            r = p.add_run(text)
-            r.font.name = 'Times New Roman'
-            r.font.size = Pt(10)
-            if col_idx == 3:
-                r.bold = True
-                r.font.color.rgb = RGBColor(16, 185, 129)
+    # 10. Проверка соответствия архитектуре
+    add_header(doc, "10. Результаты проверки соответствия архитектуре (День 3 vs День 5)", level=1)
+    add_body_p(
+        doc,
+        "Проведено честное сопоставление текущей реализации с диаграммами Дня 3 (Component Diagram, "
+        "Class Diagram), структурой каталогов и требованиями FR-01..FR-12, NFR-07. В таблице ниже "
+        "зафиксированы как полностью реализованные узлы ядра, так и обоснованные проектные адаптации "
+        "текущего этапа интеграции.",
+    )
+    arch_headers = [
+        "Объект проверки (День 3)",
+        "Фактическая реализация (День 5)",
+        "Обоснование и статус соответствия",
+        "Вердикт",
+    ]
+    arch_rows = [
+        (
+            "Component: API Gateway & Auth\nComponent: Task & Sprint Service\nComponent: Time Tracking Service",
+            "Реализованы модули src/modules/auth, tasks и time_tracking; точка входа и маршрутизация операций вынесены в TaskPulseApp и main.py.",
+            "Все 3 доменных сервиса полностью реализованы и интегрированы через DI и чистые контракты.",
+            "Соответствует полностью",
+        ),
+        (
+            "Component: Web Client (React / TS)\nComponent: Data Access Layer (ORM) и PostgreSQL 16",
+            "На этапе модульной интеграции используется CLI-точка входа (main.py) и хранилище в памяти; каркасы client/types и server/api/routes.py созданы.",
+            "Осознанное поэтапное решение: сначала интегрирована и покрыта тестами бизнес-логика без зависимости от внешнего СУБД-сервера; DATABASE_URL вынесен в config/settings.py.",
+            "Частично (Адаптация этапа 5)",
+        ),
+        (
+            "Component: Git Webhook Consumer",
+            "Внешний обработчик Git-вебхуков (FR-09) запланирован на следующий этап интеграции после подключения веб-маршрутов FastAPI.",
+            "В директории src/server/webhooks зарезервировано место под модуль; не блокирует базовое ядро Дня 5.",
+            "В планах (Следующий этап)",
+        ),
+        (
+            "Class Diagram: User, Task, Worklog, Sprint, KanbanBoard",
+            "User, Task, Worklog, Sprint описаны как frozen dataclass в contracts.py; логика KanbanBoard реализована в TaskService.",
+            "Поля и методы переходов/списания времени совпадают с диаграммой классов. Классы Project и GitCommit вынесены в последующий этап.",
+            "Соответствует (Ядро классов)",
+        ),
+        (
+            "Требования FR-01..FR-12 и NFR-07 (Код < 800 строк, тесты >= 80%)",
+            "Выполнены FR-01..FR-03, FR-05..FR-07, FR-10..FR-12 (RBAC, тикеты, Kanban, WIP, списание времени, поиск, Burndown). Покрытие тестами: 91%.",
+            "Все модули соблюдают CODING_STANDARDS.md (< 50 строк/функция, вложенность <= 2, 26 тестов пройдены).",
+            "Соответствует полностью",
+        ),
+    ]
+    render_styled_table(doc, arch_headers, arch_rows, [1.65, 2.05, 1.95, 1.05], green_last_col=True)
 
-    add_body_p(doc,
-        "Для подтверждения математической надежности и исключения регрессий был запущен полный комплекс юнит- и интеграционных "
-        "тестов (pytest). Результаты тестирования с отчетом о покрытии кода (pytest-cov) приведены на Рисунке 4.",
-        indent=True
+    # 11. Git и скриншот коммита
+    add_header(doc, "11. Ссылка на GitHub-репозиторий и скриншот коммита", level=1)
+    add_callout(
+        doc,
+        "URL репозитория: https://github.com/pahauniti/taskpulse-tracker\n"
+        "Ветка: main\n"
+        "Формат сообщений коммитов: Conventional Commits (feat / refactor / docs)",
+        title="Репозиторий проекта TaskPulse",
     )
+    git_img = os.path.join(BASE_DIR, "docs", "diagrams", "git_commit_screenshot.png")
+    add_image_box(doc, git_img, "Рисунок 5 — Скриншот истории последних коммитов Git (git log -n 2 --stat)", width_in=5.6)
 
-    diagram_pytest = os.path.join(os.path.dirname(__file__), "docs", "diagrams", "pytest_coverage_screenshot.png")
-    add_image_box(doc, diagram_pytest, "Рисунок 4 — Результаты прогона 25 тестов pytest и замер покрытия (81% суммарно, 100% фасад)")
-
-    # Раздел 10. Проверка соответствия архитектуре (День 3 vs День 5)
-    add_header(doc, "10. Проверка соответствия разработанной системы архитектуре", level=1)
-    add_body_p(doc,
-        "На этапе 6 практики было проведено детальное сопоставление созданной программной системы с архитектурными решениями "
-        "и диаграммами, спроектированными в День 3. Результаты аудита соответствия представлены ниже:",
-        indent=True
-    )
-
-    add_body_p(doc,
-        "Реализованная компонентная структура (Auth, Tasks, TimeTracking, Facade, Config) полностью соответствует Component Diagram. "
-        "Интерфейсы взаимодействия согласованы, модули взаимодействуют через строгие контракты данных.",
-        bold_prefix="• Соответствие диаграмме компонентов (UML Component Diagram): "
-    )
-    add_body_p(doc,
-        "Сущности User, Task, Worklog, Sprint и AuthSession реализованы как иммутабельные dataclass-объекты, в точности повторяющие "
-        "поля, связи и типы данных, спроектированные на диаграмме классов в День 3.",
-        bold_prefix="• Соответствие диаграмме классов (UML Class Diagram): "
-    )
-    add_body_p(doc,
-        "Все 12 функциональных требований MVP (FR-01..FR-12), включая ролевую модель RBAC, жизненный цикл тикетов, контроль WIP-лимитов, "
-        "списание трудозатрат и расчет Burndown метрик, полностью реализованы в кодовой базе и покрыты автотестами.",
-        bold_prefix="• Реализация требований (FR-01 — FR-12): "
-    )
-    add_body_p(doc,
-        "В ходе интеграции не возникло критических расхождений с первоначальным архитектурным проектом. Единственным позитивным "
-        "уточнением стало введение дополнительного паттерна Facade (TaskPulseApp), который не отменяет спроектированные компоненты, "
-        "а упрощает их оркестрацию и повышает устойчивость системы к сбоям.",
-        bold_prefix="• Вывод по архитектурному соответствию: "
-    )
-
-    # Раздел 11. Ссылка на Git и коммиты
-    add_header(doc, "11. Фиксация результатов разработки в репозитории Git", level=1)
-    add_body_p(doc,
-        "Все программные модули, интеграционный фасад, точка запуска main.py, тесты и документация зафиксированы в системе контроля "
-        "версий Git в соответствии с методологией Conventional Commits. Проект размещен в открытом репозитории на платформе GitHub.",
-        indent=True
-    )
-    add_callout(doc,
-        "Ссылка на удаленный репозиторий проекта:\n"
-        "https://github.com/pahauniti/taskpulse-tracker\n\n"
-        "Основная ветка: main\n"
-        "Текущий коммит Дня 5: feat: complete application module integration, entrypoint, and Day 5 report",
-        title="Информация о репозитории GitHub"
-    )
-
-    # Раздел 12. Ответы на 10 контрольных вопросов
+    # 12. Ответы на 10 контрольных вопросов строго по ТЗ Дня 5
     add_header(doc, "12. Ответы на контрольные вопросы", level=1)
-
-    questions_and_answers = [
-        ("1. Что такое интеграция программных модулей и какие цели она преследует?",
-         "Интеграция программных модулей — это этап процесса разработки программного обеспечения, на котором отдельные, ранее "
-         "независимо разработанные и оттестированные программные компоненты (модули, библиотеки, сервисы) объединяются в единую "
-         "согласованную систему. Основными целями интеграции являются: обеспечение корректного обмена данными между подсистемами, "
-         "проверка совместимости интерфейсов (API, сигнатур методов), подтверждение выполнения сквозных функциональных требований "
-         "системы и обнаружение дефектов взаимодействия (interface defects), которые невозможно выявить при изолированном модульном тестировании."),
-
-        ("2. Какие существуют подходы к интеграции (снизу-вверх, сверху-вниз, «большой взрыв»)? В чём их преимущества и недостатки?",
-         "Выделяют три классических подхода к интеграции:\n"
-         "1) Снизу-вверх (Bottom-Up): первыми интегрируются низкоуровневые базовые модули (БД, доменные сущности, утилиты), а затем над "
-         "ними надстраиваются высокоуровневые. Плюсы: раннее тестирование фундаментальной логики, не требуются драйверы-заглушки базы; "
-         "минусы: пользовательский интерфейс и сквозные сценарии проверяются в самую последнюю очередь.\n"
-         "2) Сверху-вниз (Top-Down): интеграция начинается с точки входа и пользовательского интерфейса, а нижние модули заменяются заглушками "
-         "(stubs). Плюсы: ранняя демонстрация рабочего прототипа заказчику; минусы: сложность написания реалистичных заглушек для сложных сервисов.\n"
-         "3) «Большой взрыв» (Big Bang): все модули собираются воедино одновременно на финальном этапе. Плюс: кажущаяся быстрота; "
-         "минус: крайне сложная локализация ошибок, высокий риск критических рассинхронов интерфейсов и срыва сроков."),
-
-        ("3. Что такое единая точка входа (Single Entry Point) в приложении? Зачем она нужна?",
-         "Единая точка входа (Single Entry Point) — это централизованный архитектурный узел или исполняемый файл (например, main.py "
-         "или index.js), через который инициируется запуск приложения, считывание параметров конфигурации окружения, инициализация "
-         "пулов соединений с базами данных, регистрация маршрутов и запуск основного цикла событий (Event Loop / CLI). Единая точка "
-         "входа предотвращает несанкционированный или фрагментарный запуск подсистем в неинициализированном состоянии, обеспечивает "
-         "детерминированный порядок развертывания компонентов и централизует глобальную обработку критических ошибок."),
-
-        ("4. Какие проблемы чаще всего возникают при интеграции независимых программных модулей?",
-         "Наиболее распространенными интеграционными проблемами являются:\n"
-         "• Несоответствие форматов и типов данных (например, передача времени в миллисекундах вместо ISO-строки или несовпадение enum-статусов);\n"
-         "• Семантические разночтения интерфейсов (один модуль ожидает чистый вес задачи, а другой — суммарный с дочерними);\n"
-         "• Циклические зависимости (Circular Dependencies) при взаимном импорте сервисов;\n"
-         "• Несогласованность обработки исключений (один модуль ожидает None, а другой выбрасывает необработанное исключение);\n"
-         "• Гонки данных и разделяемое изменяемое состояние (Shared Mutable State)."),
-
-        ("5. Что такое сквозной сценарий (End-to-End сценарий) и чем он отличается от модульного тестирования?",
-         "Сквозной (End-to-End, E2E) сценарий моделирует непрерывную цепочку действий реального пользователя от начала до логического "
-         "завершения задачи, затрагивая всю систему целиком (от пользовательского интерфейса через бизнес-логику до базы данных). "
-         "Отличие от модульного тестирования: юнит-тесты проверяют изолированную функцию или метод в полной изоляции с моками (тест "
-         "хэширования пароля), тогда как E2E-тест проверяет весь путь: пользователь регистрируется -> авторизуется -> создает задачу -> "
-         "двигает ее по колонкам доски -> списывает часы -> получает Burndown-отчет."),
-
-        ("6. Как организуется передача данных между модулями, если они разработаны независимо?",
-         "Для организации надежного обмена данными между независимыми компонентами применяются:\n"
-         "1) Использование неизменяемых объектов передачи данных (DTO / Data Transfer Objects) и доменных контрактов (Domain Contracts), "
-         "зафиксированных в общем разделяемом модуле (src/domain/contracts.py);\n"
-         "2) Паттерн «Преобразователь / Адаптер» (Adapter), который транслирует внутреннее представление данных одного модуля в формат другого;\n"
-         "3) Слабосвязанные каналы взаимодействия: шины событий (Event Bus), очереди сообщений (Message Queue) или унифицированные REST/RPC интерфейсы."),
-
-        ("7. Что такое фасад (Facade) и как этот паттерн применяется при интеграции модулей?",
-         "Фасад (Facade) — это структурный паттерн проектирования, предоставляющий простой и унифицированный высокоуровневый интерфейс "
-         "к сложной подсистеме, состоящей из множества взаимосвязанных классов и модулей. При интеграции модулей фасад (в нашем проекте — "
-         "TaskPulseApp) скрывает внутреннюю маршрутизацию вызовов между AuthService, TaskService и TimeTrackingService, избавляя клиентский код "
-         "(main.py или будущий API-контроллер) от необходимости знать о внутренних зависимостях, правилах DI и порядке вызова вспомогательных методов."),
-
-        ("8. Как обеспечить обработку ошибок при взаимодействии нескольких компонентов системы?",
-         "Надежная обработка ошибок в многокомпонентной системе достигается следующими архитектурными практиками:\n"
-         "• Проектирование единой иерархии типизированных доменных исключений, наследующихся от базового класса (DomainError -> "
-         "AuthenticationError, ValidationError, WipLimitExceededError);\n"
-         "• Принцип «Fail Fast»: входные аргументы валидируются немедленно на границе модуля до выполнения тяжелых операций;\n"
-         "• Централизованные перехватчики (Global Exception Handlers / Middleware) на уровне фасада и точки входа, которые логируют "
-         "технический стек вызовов и возвращают пользователю понятное структурированное сообщение об ошибке;\n"
-         "• Транзакционность и откат состояния (Rollback) при сбое в середине цепочки вызовов."),
-
-        ("9. Что такое регрессионное тестирование и почему оно важно после интеграции?",
-         "Регрессионное тестирование — это повторное выполнение ранее созданных тестовых наборов с целью убедиться, что внесенные доработки, "
-         "исправления ошибок или интеграционное связывание компонентов не нарушили работоспособность уже функционировавших модулей "
-         "(не вызвали «регресс» системы). После интеграции регрессионное тестирование критически важно, поскольку объединение модулей "
-         "часто непреднамеренно изменяет глобальные состояния, пути импорта или зависимости, что может вывести из строя базовые функции."),
-
-        ("10. Как проверить, что реализованная система соответствует ранее разработанной архитектуре?",
-         "Проверка архитектурного соответствия (Architecture Conformance Checking) осуществляется следующими методами:\n"
-         "1) Трассировка требований: сопоставление реализованных классов и методов с матрицей функциональных и нефункциональных требований (FR/NFR);\n"
-         "2) Статический анализ зависимостей: автоматизированный контроль графа импортов (инструменты import-linter, ArchUnit), исключающий "
-         "запрещенные связи (например, обращение слоя данных к представлению напрямую);\n"
-         "3) Сверка с диаграммами: попарное сопоставление реального кода с UML Component Diagram и UML Class Diagram;\n"
-         "4) Архитектурный ревью-аудит (Architecture Review) с составлением протокола отклонений и обоснованием их целесообразности.")
+    qa_list = [
+        (
+            "1. Что такое интеграция программных модулей?",
+            "Интеграция программных модулей — это этап разработки программного обеспечения, на котором "
+            "отдельно реализованные и протестированные программные компоненты объединяются в единую "
+            "работающую систему. В ходе интеграции настраиваются вызовы интерфейсов, проверяется "
+            "совместимость форматов данных и организуются сквозные бизнес-сценарии через несколько модулей.",
+        ),
+        (
+            "2. Чем модульное приложение отличается от монолитного?",
+            "В монолитном приложении вся логика, интерфейсы и доступ к данным тесно переплетены в одном "
+            "неделимом блоке кода, где изменение одной функции может сломать соседние участки. Модульное "
+            "приложение разделено на независимые слабосвязанные компоненты (Auth, Tasks, TimeTracking) с "
+            "четкими контрактами взаимодействия, что позволяет разрабатывать, тестировать и заменять "
+            "модули отдельно друг от друга.",
+        ),
+        (
+            "3. Для чего нужна точка входа приложения?",
+            "Единая точка входа (Single Entry Point, например src/main.py) служит стартовым узлом всей "
+            "программы. Она считывает конфигурацию окружения, инициализирует и связывает между собой "
+            "сервисы (Dependency Injection), запускает нужный режим работы (демо или CLI-меню), "
+            "перехватывает необработанные исключения верхнего уровня и гарантирует корректное завершение процесса.",
+        ),
+        (
+            "4. Какие проблемы могут возникнуть при интеграции компонентов?",
+            "Типичными проблемами являются несовпадение типов и форматов передаваемых данных, ошибки "
+            "в сигнатурах вызовов, циклические зависимости при взаимном импорте модулей, несогласованная "
+            "обработка исключений (когда один модуль ждет None, а другой выбрасывает ошибку) и нарушение "
+            "инкапсуляции через обращение к приватным полям соседних сервисов.",
+        ),
+        (
+            "5. Что такое интерфейс взаимодействия между модулями?",
+            "Интерфейс взаимодействия (API / контракт) — это строго определенный набор публичных методов, "
+            "типов входных параметров, возвращаемых структур данных (DTO/доменных сущностей) и исключений, "
+            "через который один программный модуль обращается к другому, не вникая в детали его внутренней реализации.",
+        ),
+        (
+            "6. Почему важно проверять совместимость компонентов?",
+            "Даже если каждый модуль безупречно работает изолированно (юнит-тесты проходят), при их "
+            "соединении возможны сбои на стыках: один сервис может ожидать ID задачи, а пользователь или "
+            "соседний модуль передает ключ (TP-101), либо различаются доменные исключения. Проверка совместимости "
+            "подтверждает, что компоненты одинаково интерпретируют данные, правила доступа и состояния.",
+        ),
+        (
+            "7. Что такое интеграционное тестирование?",
+            "Интеграционное тестирование — это вид тестирования, при котором проверяется корректность "
+            "совместной работы группы взаимосвязанных программных модулей в рамках реальных сценариев. "
+            "Оно подтверждает корректную передачу данных от модуля к модулю (например, от авторизации "
+            "к созданию задачи и далее к списанию рабочего времени и расчету Burndown).",
+        ),
+        (
+            "8. Чем интеграционное тестирование отличается от модульного?",
+            "Модульное (unit) тестирование проверяет одну отдельную функцию или класс в полной изоляции, "
+            "часто с использованием фиктивных заглушек вместо соседних компонентов. Интеграционное "
+            "тестирование объединяет реальные модули вместе без подмены их логики и проверяет правильность "
+            "взаимодействия на стыках и выполнение сквозных пользовательских сценариев.",
+        ),
+        (
+            "9. Для чего необходимо поддерживать актуальность архитектурных диаграмм?",
+            "Устаревшие диаграммы вводят команду в заблуждение, замедляют поиск ошибок и приводят к "
+            "неверным доработкам, так как не отражают реальных связей и интерфейсов в коде. Поддержание "
+            "диаграмм в актуальном состоянии (фиксация новых паттернов, таких как фасад TaskPulseApp, или "
+            "обоснование временных адаптаций) сохраняет документацию достоверной основой для развития и отладки.",
+        ),
+        (
+            "10. Какие преимущества дает использование Git при командной разработке?",
+            "Git обеспечивает полную историю всех изменений с указанием автора и причины (Conventional Commits), "
+            "позволяет нескольким разработчикам параллельно работать над разными модулями в изолированных ветках "
+            "без взаимной перезаписи кода, дает возможность безопасно откатить ошибочный коммит и упрощает "
+            "проведение код-ревью и интеграцию через удаленный репозиторий на GitHub.",
+        ),
     ]
+    for q_text, a_text in qa_list:
+        add_body_p(doc, q_text, bold_prefix="Вопрос: ", indent=False)
+        add_body_p(doc, a_text, bold_prefix="Ответ: ", indent=True)
 
-    for q, a in questions_and_answers:
-        add_body_p(doc, q, bold_prefix="Вопрос: ", indent=False)
-        add_body_p(doc, a, bold_prefix="Ответ: ", indent=True)
-        p_sp = doc.add_paragraph()
-        p_sp.paragraph_format.space_after = Pt(2)
-
-    # Раздел 13. Выводы
-    add_header(doc, "13. Заключение и выводы", level=1)
-    add_body_p(doc,
-        "В ходе выполнения заданий пятого дня производственной практики были успешно решены все поставленные задачи по завершению "
-        "разработки программных компонентов и их интеграции в целостный программный комплекс «TaskPulse»:\n"
-        "1. Проведен комплексный аудит ранее созданных модулей (Auth, Tasks, TimeTracking), сформирована матрица готовности компонентов "
-        "и устранены функциональные разрывы (добавлена фильтрация тикетов и алгоритм расчета Burndown спринта);\n"
-        "2. Реализован архитектурный паттерн Facade в виде класса TaskPulseApp (src/app.py), обеспечивший централизованное внедрение "
-        "зависимостей, безопасный сессионный контекст и разграничение прав доступа (RBAC);\n"
-        "3. Создана единая точка входа (Single Entry Point) в файле src/main.py, поддерживающая как автоматизированную демонстрацию "
-        "сквозных интеграционных сценариев, так и интерактивный CLI-интерфейс оператора;\n"
-        "4. Успешно протестированы 5 обязательных пользовательских сценариев, подтвердивших безошибочную передачу данных между тремя "
-        "независимыми модулями и соблюдение бизнес-правил (включая лимиты WIP и защиту паролей);\n"
-        "5. Разработан набор автоматизированных интеграционных тестов (tests/test_integration_day5.py). Все 25 тестов проекта успешно "
-        "пройдены (100% pass), а суммарное покрытие кодовой базы составило 81% (покрытие ядра фасада — 100%);\n"
-        "6. Проведена сверка с архитектурными диаграммами Дня 3, подтвердившая полное соответствие спроектированной модели Component и Class Diagrams;\n"
-        "7. Исходный код и документация сохранены в Git-репозитории и опубликованы на платформе GitHub.",
-        bold_prefix="Итоги дня: ",
-        indent=True
+    # 13. Вывод по выполненной работе
+    add_header(doc, "13. Вывод по выполненной работе", level=1)
+    add_body_p(
+        doc,
+        "В ходе выполнения пятого дня производственной практики программные модули системы «TaskPulse» "
+        "были доработаны, приведены в соответствие со стандартами CODING_STANDARDS.md и объединены в единое "
+        "работающее приложение через фасад TaskPulseApp (src/app.py) и единую точку входа src/main.py.",
     )
-    add_body_p(doc,
-        "Полученные результаты полностью удовлетворяют требованиям технического задания на День 5 производственной практики "
-        "и обеспечивают готовность программной системы к последующим этапам тестирования и развертывания.",
-        indent=True
+    add_body_p(
+        doc,
+        "Сквозное взаимодействие трех основных подсистем (Auth, Tasks, TimeTracking) подтверждено успешным "
+        "выполнением пяти пользовательских сценариев как при прямом запуске приложения, так и в автоматическом "
+        "тестовом прогоне: все 26 тестов pytest пройдены успешно, суммарное покрытие составило 91% (покрытие "
+        "интеграционного фасада — 100%). Проведенная сверка с диаграммами Дня 3 подтвердила соответствие "
+        "архитектуры базового ядра, а результаты работы зафиксированы в Git и оформлены в настоящем отчете.",
     )
 
-    # Сохранение отчета
-    report_dir = os.path.join(os.path.dirname(__file__), "docs", "reports")
+    report_dir = os.path.join(BASE_DIR, "docs", "reports")
     os.makedirs(report_dir, exist_ok=True)
     report_path = os.path.join(report_dir, "day-5-report.docx")
     doc.save(report_path)
-    print(f"[+] Отчет успешно сохранен в: {report_path}")
+    print(f"[+] Отчет сохранен: {report_path}")
 
-    # Копирование на Рабочий стол
-    desktop_dirs = [
-        r"C:\Users\paha2\Desktop",
-        r"C:\Users\paha2\OneDrive\Desktop"
-    ]
-    filename = "Отчет_Практика_День5_Коновалов_ИСП431.docx"
-
-    copied = False
+    desktop_dirs = [r"C:\Users\paha2\Desktop", r"C:\Users\paha2\OneDrive\Desktop"]
+    out_name = "Отчет_Практика_День5_Коновалов_ИСП431.docx"
     for d in desktop_dirs:
         if os.path.exists(d):
-            dest = os.path.join(d, filename)
-            try:
-                shutil.copy2(report_path, dest)
-                print(f"[+] Отчет скопирован на Рабочий стол: {dest}")
-                copied = True
-            except Exception as e:
-                print(f"[!] Не удалось скопировать в {dest}: {e}")
+            dest = os.path.join(d, out_name)
+            shutil.copy2(report_path, dest)
+            print(f"[+] Скопировано на Рабочий стол: {dest}")
 
-    # Обновление иконок в проводнике Windows
-    try:
-        ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
-        print("[+] Системный кэш проводника Windows успешно обновлен (SHChangeNotify).")
-    except Exception as e:
-        print(f"[!] Ошибка вызова SHChangeNotify: {e}")
-
+    ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+    print("[+] Кэш проводника обновлен (SHChangeNotify).")
     return report_path
 
 
