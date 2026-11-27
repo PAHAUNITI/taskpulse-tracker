@@ -1,0 +1,175 @@
+"""
+Модуль фасада приложения (Application Orchestrator & Dependency Injection).
+Обеспечивает интеграцию подсистем Auth, Tasks и TimeTracking в единый контур.
+"""
+
+from typing import Any, Dict, List, Optional
+import uuid
+
+from config.settings import AppConfig, load_config
+from src.domain.contracts import (
+    Task,
+    TaskPriority,
+    TaskStatus,
+    TaskType,
+    User,
+    UserRole,
+    Worklog,
+)
+from src.domain.exceptions import PermissionDeniedError, ValidationError
+from src.modules.auth import AuthService, AuthSession
+from src.modules.tasks import TaskService
+from src.modules.time_tracking import (
+    TimeTrackingService,
+    calculate_sprint_burndown,
+    calculate_task_progress,
+)
+
+
+class TaskPulseApp:
+    """
+    Фасад и оркестратор ядра системы «TaskPulse».
+    Координирует взаимодействие всех программных модулей через Dependency Injection.
+    """
+
+    def __init__(
+        self,
+        config: Optional[AppConfig] = None,
+        auth_service: Optional[AuthService] = None,
+        task_service: Optional[TaskService] = None,
+        time_service: Optional[TimeTrackingService] = None,
+    ):
+        self.config: AppConfig = config or load_config()
+        self.auth_service: AuthService = auth_service or AuthService()
+        self.task_service: TaskService = task_service or TaskService()
+        self.time_service: TimeTrackingService = time_service or TimeTrackingService(self.task_service)
+
+        self._current_user: Optional[User] = None
+        self._current_session: Optional[AuthSession] = None
+
+        self._configure_kanban_limits()
+
+    def _configure_kanban_limits(self) -> None:
+        """Применяет системные лимиты незавершенного производства (WIP) из конфигурации."""
+        limit = self.config.wip_limit_default
+        self.task_service.set_wip_limit(TaskStatus.IN_PROGRESS, limit, UserRole.ADMINISTRATOR)
+        self.task_service.set_wip_limit(TaskStatus.CODE_REVIEW, max(1, limit - 1), UserRole.ADMINISTRATOR)
+
+    @property
+    def current_user(self) -> Optional[User]:
+        """Текущий авторизованный пользователь системы."""
+        return self._current_user
+
+    @property
+    def current_session(self) -> Optional[AuthSession]:
+        """Текущая активная сессия безопасности."""
+        return self._current_session
+
+    def register_user(
+        self,
+        username: str,
+        email: str,
+        password: str,
+        role: UserRole = UserRole.DEVELOPER,
+        user_id: Optional[str] = None,
+    ) -> User:
+        """Регистрирует нового пользователя в системе."""
+        uid = user_id or f"usr_{uuid.uuid4().hex[:8]}"
+        return self.auth_service.register_user(
+            user_id=uid,
+            username=username,
+            email=email,
+            password=password,
+            role=role,
+        )
+
+    def login(self, username: str, password: str) -> AuthSession:
+        """Аутентифицирует пользователя и устанавливает контекст текущей сессии."""
+        session = self.auth_service.authenticate(username, password)
+        user = self.auth_service.get_user(session.user_id)
+        self._current_session = session
+        self._current_user = user
+        return session
+
+    def logout(self) -> None:
+        """Завершает текущую пользовательскую сессию."""
+        self._current_session = None
+        self._current_user = None
+
+    def _require_auth(self) -> User:
+        """Проверяет наличие активной сессии пользователя."""
+        if not self._current_user:
+            raise PermissionDeniedError("Операция запрещена: пользователь не аутентифицирован.")
+        return self._current_user
+
+    def create_ticket(
+        self,
+        project_id: str,
+        title: str,
+        description: str,
+        priority: TaskPriority = TaskPriority.MEDIUM,
+        task_type: TaskType = TaskType.FEATURE,
+        estimated_hours: float = 1.0,
+    ) -> Task:
+        """Создает задачу в бэклоге от имени текущего авторизованного пользователя."""
+        user = self._require_auth()
+        return self.task_service.create_task(
+            project_id=project_id,
+            title=title,
+            description=description,
+            priority=priority,
+            task_type=task_type,
+            estimated_hours=estimated_hours,
+            creator_id=user.id,
+            actor_role=user.role,
+        )
+
+    def move_ticket(self, task_id: str, new_status: TaskStatus) -> Task:
+        """Перемещает карточку задачи по стадиям канбан-доски с проверкой прав и WIP."""
+        user = self._require_auth()
+        return self.task_service.move_task_status(task_id, new_status, user.role)
+
+    def assign_ticket(self, task_id: str, assignee_id: Optional[str]) -> Task:
+        """Назначает исполнителя на тикет."""
+        user = self._require_auth()
+        return self.task_service.assign_task(task_id, assignee_id, user.role)
+
+    def log_spent_time(
+        self,
+        task_id: str,
+        duration_minutes: int,
+        comment: str = "",
+    ) -> Worklog:
+        """Регистрирует затраченное рабочее время от имени текущего пользователя."""
+        user = self._require_auth()
+        return self.time_service.log_work(
+            task_id=task_id,
+            duration_minutes=duration_minutes,
+            user_id=user.id,
+            comment=comment,
+            actor_role=user.role,
+        )
+
+    def get_board_state(self) -> Dict[TaskStatus, List[Task]]:
+        """Возвращает текущую раскладку Канбан-доски по колонкам статусов."""
+        return self.task_service.get_board()
+
+    def filter_tickets(
+        self,
+        status: Optional[TaskStatus] = None,
+        priority: Optional[TaskPriority] = None,
+        assignee_id: Optional[str] = None,
+        query: Optional[str] = None,
+    ) -> List[Task]:
+        """Фильтрует список задач по заданным критериям."""
+        return self.task_service.filter_tasks(
+            status=status,
+            priority=priority,
+            assignee_id=assignee_id,
+            query=query,
+        )
+
+    def get_sprint_metrics(self, capacity_hours: float = 40.0) -> Dict[str, Any]:
+        """Рассчитывает общие метрики спринта и данные Burndown."""
+        all_tasks = list(self.task_service._tasks.values())
+        return calculate_sprint_burndown(all_tasks, capacity_hours)

@@ -3,6 +3,7 @@
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional, Set
 import secrets
 from src.domain.contracts import User, UserRole
@@ -26,6 +27,8 @@ class AuthSession:
     user_id: str
     username: str
     role: UserRole
+    created_at: str
+    expires_at: datetime
 
 
 class AuthService:
@@ -74,7 +77,7 @@ class AuthService:
             role=role,
         )
 
-    def authenticate(self, username: str, password: str) -> AuthSession:
+    def authenticate(self, username: str, password: str, expiry_minutes: int = 1440) -> AuthSession:
         """Проверяет учетные данные и генерирует сессионный токен."""
         creds = self._users.get(username)
         if not creds:
@@ -84,14 +87,45 @@ class AuthService:
             raise AuthenticationError("Неверный пароль пользователя.")
 
         token = secrets.token_hex(24)
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(minutes=expiry_minutes)
+
         session = AuthSession(
             token=token,
             user_id=creds.id,
             username=creds.username,
             role=creds.role,
+            created_at=now.isoformat(),
+            expires_at=expires_at,
         )
         self._sessions[token] = session
         return session
+
+    def get_user(self, user_id: str) -> User:
+        """Возвращает иммутабельный объект пользователя по user_id."""
+        for creds in self._users.values():
+            if creds.id == user_id:
+                return User(
+                    id=creds.id,
+                    username=creds.username,
+                    full_name=creds.username.capitalize(),
+                    email=creds.email,
+                    role=creds.role,
+                )
+        raise ValidationError(f"Пользователь с идентификатором '{user_id}' не найден.")
+
+    def get_user_by_username(self, username: str) -> Optional[User]:
+        """Возвращает иммутабельный объект пользователя по логину."""
+        creds = self._users.get(username)
+        if not creds:
+            return None
+        return User(
+            id=creds.id,
+            username=creds.username,
+            full_name=creds.username.capitalize(),
+            email=creds.email,
+            role=creds.role,
+        )
 
     def verify_role_access(self, role: UserRole, allowed_roles: Set[UserRole]) -> None:
         """Проверяет соответствие роли запрашиваемому уровню доступа."""

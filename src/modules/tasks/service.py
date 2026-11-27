@@ -124,3 +124,33 @@ class TaskService:
         updated = replace(task, assignee_id=assignee_id)
         self._tasks[task_id] = updated
         return updated
+
+    def filter_tasks(
+        self,
+        status: Optional[TaskStatus] = None,
+        priority: Optional[TaskPriority] = None,
+        assignee_id: Optional[str] = None,
+        query: Optional[str] = None,
+    ) -> List[Task]:
+        """Фильтрует задачи по статусу, приоритету, исполнителю и текстовому запросу."""
+        results = list(self._tasks.values())
+        if status is not None:
+            results = [t for t in results if t.status == status]
+        if priority is not None:
+            results = [t for t in results if t.priority == priority]
+        if assignee_id is not None:
+            results = [t for t in results if t.assignee_id == assignee_id]
+        if query:
+            q = query.strip().lower()
+            results = [
+                t for t in results
+                if q in t.title.lower() or q in t.description.lower() or q in t.issue_key.lower()
+            ]
+        return results
+
+    def get_board(self) -> Dict[TaskStatus, List[Task]]:
+        """Возвращает сгруппированные по колонкам задачи для отображения Канбан-доски."""
+        board: Dict[TaskStatus, List[Task]] = {status: [] for status in TaskStatus}
+        for task in self._tasks.values():
+            board[task.status].append(task)
+        return board
