@@ -9,7 +9,7 @@
 [![Status: Day 5 Complete](https://img.shields.io/badge/Status-Day%205%20Modules%20Integrated-success.svg)](#)
 [![Architecture: Facade + DI](https://img.shields.io/badge/Architecture-Facade%20%2B%20DI%20Container-blueviolet.svg)](#)
 [![Coding Standards: ECC](https://img.shields.io/badge/Standard-CODING__STANDARDS.md-orange.svg)](docs/CODING_STANDARDS.md)
-[![Tests: 25 Passed (81%)](https://img.shields.io/badge/Tests-25%20Passed%20(81%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
+[![Tests: 26 Passed (91%)](https://img.shields.io/badge/Tests-26%20Passed%20(91%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
 
 ---
 
@@ -78,9 +78,9 @@ python -m src.main --interactive
 
 ### 3. Автоматизированные тесты (pytest + coverage):
 ```bash
-python -m pytest -v --cov=src --cov-report=term-missing
+$env:PYTHONPATH="."; python -m pytest -v --cov=src --cov-report=term-missing
 ```
-*Результат:* **25 passed, 81% суммарное покрытие (ядро фасада — 100%)**.
+*Результат:* **26 passed, 91% суммарное покрытие (ядро фасада `src/app.py` — 100%)**.
 
 ---
 
@@ -93,12 +93,13 @@ taskpulse-tracker/
 │   └── settings.py                        # Модуль загрузки настроек (AppConfig)
 ├── docs/                                  # Проектная документация и отчеты
 │   ├── CODING_STANDARDS.md                # Официальный стандарт кодирования проекта
-│   ├── requirements/                      # Спецификация требований (FR и NFR)
-│   ├── diagrams/                          # Комплект из 10 диаграмм UML, IDEF0 и DFD
+│   ├── requirements/                      # Спецификация требований (functional.md, non-functional.md)
+│   ├── diagrams/                          # Комплект диаграмм UML, IDEF0, DFD и артефакты Дня 5
 │   │   ├── module_integration_architecture.png # Архитектура интеграции модулей
 │   │   ├── console_demo_screenshot.png    # Снимок работы CLI (Сценарии 1-5)
 │   │   ├── pytest_coverage_screenshot.png # Снимок покрытия тестами pytest
-│   │   └── project_tree_day5.png          # Дерево структуры каталогов
+│   │   ├── project_tree_day5.png          # Дерево структуры каталогов
+│   │   └── git_commit_screenshot.png      # Скриншот коммита Дня 5
 │   └── reports/                           # Официальные отчеты по дням практики (.docx)
 │       ├── day-1-report.docx              # Отчет за День 1
 │       ├── day-2-report.docx              # Отчет за День 2
@@ -108,6 +109,8 @@ taskpulse-tracker/
 ├── src/                                   # Исходный код программного комплекса
 │   ├── app.py                             # Фасад приложения и DI (TaskPulseApp)
 │   ├── main.py                            # Единая точка запуска (Single Entry Point / CLI)
+│   ├── client/types/index.ts              # Каркас клиентских типов TypeScript
+│   ├── server/api/routes.py               # Каркас серверных маршрутов API
 │   ├── modules/                           # Функциональные программные модули
 │   │   ├── auth/                          # Модуль 1: Аутентификация и безопасность
 │   │   ├── tasks/                         # Модуль 2: Задачи и воркфлоу Kanban
@@ -115,13 +118,12 @@ taskpulse-tracker/
 │   └── domain/                            # Доменная модель и контракты (SSOT)
 │       ├── contracts.py                   # Frozen dataclass сущности и чистые функции
 │       └── exceptions.py                  # Иерархия доменных исключений
-├── tests/                                 # Автоматические тесты (25 тестов, 81% coverage)
+├── tests/                                 # Автоматические тесты (26 тестов, 91% coverage)
 │   ├── test_domain_contracts.py           # 9 тестов доменных контрактов
 │   ├── test_modules_day4.py               # 9 тестов изолированных модулей
-│   └── test_integration_day5.py           # 7 тестов сквозной интеграции модулей
+│   └── test_integration_day5.py           # 8 тестов сквозной интеграции и CLI
 ├── .gitignore                             # Настройки исключений Git (DevSecOps)
-├── pyproject.toml                         # Конфигурация сборки и зависимостей
-├── pytest.ini                             # Конфигурация тестового фреймворка
+├── docker-compose.yml                     # Сценарий оркестрации контейнеров
 └── README.md                              # Главный файл документации репозитория
 ```
 
@@ -133,7 +135,7 @@ taskpulse-tracker/
 - [x] **День 2:** Формализация функциональных (FR-01..FR-12) и нефункциональных требований (NFR-01..NFR-10), построение UML Use Case диаграммы, организация структуры проекта.
 - [x] **День 3:** Комплексное проектирование программной системы: разработка комплекта из 10 диаграмм (Class, Component, Deployment, Activity, State Machine, Communication, IDEF0 A-0, IDEF0 A0, DFD 0, DFD 1) и официального отчета.
 - [x] **День 4:** Организация структуры проекта, определение стандартов кодирования (CODING_STANDARDS.md), программная реализация 3 модулей (Auth, Tasks, TimeTracking) и первичное тестирование (18 тестов, 89% покрытия).
-- [x] **День 5:** Завершение разработки модулей (поиск задач, Burndown аналитика), создание точки входа (main.py), фасад (app.py), интеграция компонентов, тестирование 5 сквозных сценариев (25 тестов) и подготовка официального отчета.
+- [x] **День 5:** Завершение разработки модулей (поиск задач, Burndown аналитика), создание точки входа (main.py), фасад (app.py), интеграция компонентов, тестирование 5 сквозных сценариев (26 тестов, 91% coverage) и подготовка официального отчета.
 
 ---
 

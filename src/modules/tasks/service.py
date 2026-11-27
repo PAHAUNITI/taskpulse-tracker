@@ -2,6 +2,7 @@
 Сервис управления задачами (Task & Kanban Engine).
 """
 
+from dataclasses import replace
 from typing import Dict, List, Optional
 from src.domain.contracts import (
     Task,
@@ -10,7 +11,9 @@ from src.domain.contracts import (
     TaskType,
     UserRole,
     VALID_STATUS_TRANSITIONS,
+    assign_task as assign_domain_task,
     create_task as create_domain_task,
+    is_wip_limit_exceeded,
 )
 from src.domain.exceptions import (
     InvalidStatusTransitionError,
@@ -82,16 +85,49 @@ class TaskService:
             raise ValidationError(f"Задача с идентификатором '{task_id}' не найдена.")
         return task
 
+    def find_task(self, identifier: str) -> Task:
+        """Находит задачу по внутреннему ID (task_101) или по ключу (TP-101)."""
+        clean_id = identifier.strip()
+        if clean_id in self._tasks:
+            return self._tasks[clean_id]
+        upper_key = clean_id.upper()
+        for task in self._tasks.values():
+            if task.issue_key.upper() == upper_key:
+                return task
+        raise ValidationError(f"Задача '{identifier}' не найдена.")
+
+    def list_tasks(self) -> List[Task]:
+        """Возвращает список всех задач в системе."""
+        return list(self._tasks.values())
+
+    def save_task(self, task: Task) -> None:
+        """Сохраняет обновленный иммутабельный экземпляр задачи в хранилище."""
+        if task.id not in self._tasks:
+            raise ValidationError(f"Невозможно сохранить несуществующую задачу '{task.id}'.")
+        self._tasks[task.id] = task
+
     def get_tasks_by_status(self, status: TaskStatus) -> List[Task]:
         """Возвращает список задач в определенном статусе."""
         return [t for t in self._tasks.values() if t.status == status]
+
+    def _ensure_wip_capacity(self, target_status: TaskStatus) -> None:
+        """Проверяет соблюдение лимита незавершенного производства для целевой колонки."""
+        limit = self._wip_limits.get(target_status, 0)
+        if limit <= 0:
+            return
+        tasks_in_col = self.get_tasks_by_status(target_status)
+        if is_wip_limit_exceeded(tasks_in_col, limit):
+            raise WipLimitExceededError(
+                f"Превышен WIP-лимит для колонки '{target_status.value}' "
+                f"(лимит: {limit}, текущих задач: {len(tasks_in_col)})."
+            )
 
     def move_task_status(self, task_id: str, new_status: TaskStatus, actor_role: UserRole) -> Task:
         """Перемещает карточку задачи с проверкой допустимых переходов и WIP-лимитов."""
         if actor_role == UserRole.OBSERVER:
             raise PermissionDeniedError("Наблюдатель не имеет прав на смену статуса задачи.")
 
-        task = self.get_task(task_id)
+        task = self.find_task(task_id)
         if task.status == new_status:
             return task
 
@@ -101,28 +137,19 @@ class TaskService:
                 f"Недопустимый переход из '{task.status.value}' в '{new_status.value}'."
             )
 
-        # Проверка WIP-лимита
-        limit = self._wip_limits.get(new_status, 0)
-        if limit > 0:
-            current_count = len(self.get_tasks_by_status(new_status))
-            if current_count >= limit:
-                raise WipLimitExceededError(
-                    f"Превышен WIP-лимит для колонки '{new_status.value}' (лимит: {limit}, текущих задач: {current_count})."
-                )
-
-        from dataclasses import replace
+        self._ensure_wip_capacity(new_status)
         updated = replace(task, status=new_status)
-        self._tasks[task_id] = updated
+        self._tasks[task.id] = updated
         return updated
 
     def assign_task(self, task_id: str, assignee_id: Optional[str], actor_role: UserRole) -> Task:
         """Назначает исполнителя задачи."""
-        if actor_role == UserRole.OBSERVER:
-            raise PermissionDeniedError("Наблюдатель не имеет прав на назначение исполнителя.")
-        task = self.get_task(task_id)
-        from dataclasses import replace
-        updated = replace(task, assignee_id=assignee_id)
-        self._tasks[task_id] = updated
+        task = self.find_task(task_id)
+        try:
+            updated = assign_domain_task(task, assignee_id, actor_role)
+        except PermissionError as err:
+            raise PermissionDeniedError(str(err)) from err
+        self._tasks[task.id] = updated
         return updated
 
     def filter_tasks(

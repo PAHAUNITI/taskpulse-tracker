@@ -4,7 +4,7 @@
 
 from typing import Dict, List
 import uuid
-from src.domain.contracts import UserRole, Worklog
+from src.domain.contracts import UserRole, Worklog, log_work_time
 from src.domain.exceptions import PermissionDeniedError, ValidationError
 from src.modules.tasks.service import TaskService
 
@@ -36,10 +36,8 @@ class TimeTrackingService:
         if duration_minutes > 1440:  # максимум 24 часа за одно списание
             raise ValidationError("Нельзя списать более 24 часов за одну запись.")
 
-        # Получаем задачу и пересчитываем агрегаты
-        task = self._task_service.get_task(task_id)
-
-        from src.domain.contracts import log_work_time
+        # Получаем задачу по ID или ключу и пересчитываем агрегаты
+        task = self._task_service.find_task(task_id)
         worklog_id = f"wl_{uuid.uuid4().hex[:8]}"
 
         updated_task, worklog = log_work_time(
@@ -50,8 +48,8 @@ class TimeTrackingService:
             worklog_id=worklog_id,
         )
 
-        # Сохраняем обновленную задачу в TaskService
-        self._task_service._tasks[task_id] = updated_task
+        # Сохраняем обновленную задачу через публичный API TaskService
+        self._task_service.save_task(updated_task)
         self._worklogs[worklog_id] = worklog
 
         return worklog

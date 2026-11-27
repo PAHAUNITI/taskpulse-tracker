@@ -16,14 +16,10 @@ from src.domain.contracts import (
     UserRole,
     Worklog,
 )
-from src.domain.exceptions import PermissionDeniedError, ValidationError
+from src.domain.exceptions import PermissionDeniedError
 from src.modules.auth import AuthService, AuthSession
 from src.modules.tasks import TaskService
-from src.modules.time_tracking import (
-    TimeTrackingService,
-    calculate_sprint_burndown,
-    calculate_task_progress,
-)
+from src.modules.time_tracking import TimeTrackingService, calculate_sprint_burndown
 
 
 class TaskPulseApp:
@@ -81,11 +77,16 @@ class TaskPulseApp:
             email=email,
             password=password,
             role=role,
+            iterations=self.config.password_salt_rounds,
         )
 
     def login(self, username: str, password: str) -> AuthSession:
         """Аутентифицирует пользователя и устанавливает контекст текущей сессии."""
-        session = self.auth_service.authenticate(username, password)
+        session = self.auth_service.authenticate(
+            username,
+            password,
+            expiry_minutes=self.config.jwt_expiry_minutes,
+        )
         user = self.auth_service.get_user(session.user_id)
         self._current_session = session
         self._current_user = user
@@ -97,9 +98,12 @@ class TaskPulseApp:
         self._current_user = None
 
     def _require_auth(self) -> User:
-        """Проверяет наличие активной сессии пользователя."""
-        if not self._current_user:
+        """Проверяет наличие и актуальность активной сессии пользователя."""
+        if not self._current_user or not self._current_session:
             raise PermissionDeniedError("Операция запрещена: пользователь не аутентифицирован.")
+        if not self.auth_service.is_session_valid(self._current_session.token):
+            self.logout()
+            raise PermissionDeniedError("Срок действия сессии истек. Выполните повторный вход.")
         return self._current_user
 
     def create_ticket(
@@ -171,5 +175,4 @@ class TaskPulseApp:
 
     def get_sprint_metrics(self, capacity_hours: float = 40.0) -> Dict[str, Any]:
         """Рассчитывает общие метрики спринта и данные Burndown."""
-        all_tasks = list(self.task_service._tasks.values())
-        return calculate_sprint_burndown(all_tasks, capacity_hours)
+        return calculate_sprint_burndown(self.task_service.list_tasks(), capacity_hours)

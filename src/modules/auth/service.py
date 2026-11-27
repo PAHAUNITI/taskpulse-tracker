@@ -19,6 +19,7 @@ class UserCredentials:
     password_hash: str
     salt: str
     role: UserRole
+    iterations: int = 100000
 
 
 @dataclass(frozen=True)
@@ -34,10 +35,21 @@ class AuthSession:
 class AuthService:
     """Сервис управления пользователями и сессиями аутентификации."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         # Хранилище учетных записей в памяти (иммутабельный доступ)
         self._users: Dict[str, UserCredentials] = {}
         self._sessions: Dict[str, AuthSession] = {}
+
+    @staticmethod
+    def _to_user(creds: UserCredentials) -> User:
+        """Преобразует учетные данные в публичную доменную сущность User."""
+        return User(
+            id=creds.id,
+            username=creds.username,
+            full_name=creds.username.capitalize(),
+            email=creds.email,
+            role=creds.role,
+        )
 
     def register_user(
         self,
@@ -45,7 +57,8 @@ class AuthService:
         username: str,
         email: str,
         password: str,
-        role: UserRole = UserRole.DEVELOPER
+        role: UserRole = UserRole.DEVELOPER,
+        iterations: int = 100000,
     ) -> User:
         """Регистрирует нового пользователя с хэшированием пароля."""
         if not username or len(username.strip()) < 3:
@@ -57,7 +70,10 @@ class AuthService:
         if username in self._users:
             raise ValidationError(f"Пользователь с именем '{username}' уже существует.")
 
-        pwd_hash, salt = hash_password(password)
+        try:
+            pwd_hash, salt = hash_password(password, iterations=iterations)
+        except ValueError as err:
+            raise ValidationError(str(err)) from err
 
         creds = UserCredentials(
             id=user_id,
@@ -66,16 +82,10 @@ class AuthService:
             password_hash=pwd_hash,
             salt=salt,
             role=role,
+            iterations=iterations,
         )
         self._users[username] = creds
-
-        return User(
-            id=user_id,
-            username=username,
-            full_name=username.capitalize(),
-            email=email,
-            role=role,
-        )
+        return self._to_user(creds)
 
     def authenticate(self, username: str, password: str, expiry_minutes: int = 1440) -> AuthSession:
         """Проверяет учетные данные и генерирует сессионный токен."""
@@ -83,7 +93,7 @@ class AuthService:
         if not creds:
             raise AuthenticationError("Пользователь с указанным логином не найден.")
 
-        if not verify_password(password, creds.password_hash, creds.salt):
+        if not verify_password(password, creds.password_hash, creds.salt, iterations=creds.iterations):
             raise AuthenticationError("Неверный пароль пользователя.")
 
         token = secrets.token_hex(24)
@@ -101,17 +111,18 @@ class AuthService:
         self._sessions[token] = session
         return session
 
+    def is_session_valid(self, token: str) -> bool:
+        """Проверяет существование и актуальность срока действия токена сессии."""
+        session = self._sessions.get(token)
+        if not session:
+            return False
+        return datetime.now(timezone.utc) < session.expires_at
+
     def get_user(self, user_id: str) -> User:
         """Возвращает иммутабельный объект пользователя по user_id."""
         for creds in self._users.values():
             if creds.id == user_id:
-                return User(
-                    id=creds.id,
-                    username=creds.username,
-                    full_name=creds.username.capitalize(),
-                    email=creds.email,
-                    role=creds.role,
-                )
+                return self._to_user(creds)
         raise ValidationError(f"Пользователь с идентификатором '{user_id}' не найден.")
 
     def get_user_by_username(self, username: str) -> Optional[User]:
@@ -119,13 +130,7 @@ class AuthService:
         creds = self._users.get(username)
         if not creds:
             return None
-        return User(
-            id=creds.id,
-            username=creds.username,
-            full_name=creds.username.capitalize(),
-            email=creds.email,
-            role=creds.role,
-        )
+        return self._to_user(creds)
 
     def verify_role_access(self, role: UserRole, allowed_roles: Set[UserRole]) -> None:
         """Проверяет соответствие роли запрашиваемому уровню доступа."""

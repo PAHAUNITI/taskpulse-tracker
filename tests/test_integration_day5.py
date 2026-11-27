@@ -182,7 +182,40 @@ class TestAppIntegrationDay5:
         not_found = test_app.filter_tickets(query="NonExisting")
         assert len(not_found) == 0
 
-    def test_main_e2e_demo_execution(self, monkeypatch):
-        """Проверка безошибочного запуска всей консольной демонстрации main.py."""
-        from src.main import run_e2e_integration_demo
+    def test_lookup_by_issue_key_and_session_security(self):
+        """Проверка поиска по issue_key (TP-101), короткого пароля и истечения сессии."""
+        app = TaskPulseApp(config=AppConfig(jwt_expiry_minutes=-1, password_salt_rounds=1000))
+        with pytest.raises(ValidationError, match="6 символов"):
+            app.register_user("short", "short@test.local", "123", UserRole.DEVELOPER)
+
+        app.register_user("usr1", "u1@test.local", "ValidPass123", UserRole.DEVELOPER)
+        app.login("usr1", "ValidPass123")
+        with pytest.raises(PermissionDeniedError, match="истек"):
+            app.create_ticket("p1", "Expired", "Desc", estimated_hours=1.0)
+
+        active_app = TaskPulseApp()
+        active_app.register_user("usr2", "u2@test.local", "ValidPass123", UserRole.DEVELOPER)
+        active_app.login("usr2", "ValidPass123")
+        task = active_app.create_ticket("p1", "Key lookup", "Desc", estimated_hours=2.0)
+
+        moved = active_app.move_ticket(task.issue_key, TaskStatus.TODO)
+        assert moved.status == TaskStatus.TODO
+        wl = active_app.log_spent_time(task.issue_key, 30, "Работа по ключу")
+        assert wl.task_id == task.id
+
+    def test_main_e2e_and_interactive_cli(self, monkeypatch):
+        """Проверка безошибочного запуска демо и интерактивного меню main.py."""
+        from src.main import run_e2e_integration_demo, run_interactive_cli
         run_e2e_integration_demo()
+
+        inputs = iter([
+            "2", "CLI задача", "Описание", "2",  # создать задачу TP-101
+            "1",                                  # показать доску
+            "3", "TP-101", "2",                   # перевод в TODO
+            "4", "TP-101", "60", "Комментарий",   # списание времени
+            "5",                                  # метрики Burndown
+            "99",                                 # неизвестная команда
+            "0",                                  # выход
+        ])
+        monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+        run_interactive_cli()
