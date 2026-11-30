@@ -17,13 +17,14 @@ from src.domain.exceptions import (
 
 
 @pytest.fixture
-def test_app() -> TaskPulseApp:
+def test_app(tmp_path) -> TaskPulseApp:
     """Фикстура для изолированного экземпляра фасада приложения."""
     config = AppConfig(
         app_name="TaskPulseTest",
         app_version="1.0.0-test",
         environment="testing",
         wip_limit_default=2,
+        log_file=str(tmp_path / "integration_test.log"),
     )
     return TaskPulseApp(config=config)
 
@@ -151,24 +152,25 @@ class TestAppIntegrationDay5:
         assert len(done_tasks) == 1
         assert done_tasks[0].id == task.id
 
-        # Проверяем Burndown метрики
+        # Проверяем Burndown метрики (задача DONE => completion_rate = 100%, effort_rate = 50%)
         metrics = test_app.get_sprint_metrics(capacity_hours=20.0)
         assert metrics["total_tasks"] == 1
         assert metrics["completed_tasks"] == 1
         assert metrics["planned_hours"] == 4.0
         assert metrics["spent_hours"] == 2.0
         assert metrics["remaining_hours"] == 2.0
-        assert metrics["completion_rate"] == 50.0
+        assert metrics["completion_rate"] == 100.0
+        assert metrics["effort_rate"] == 50.0
 
     def test_additional_features(self, test_app: TaskPulseApp):
         """Проверка вспомогательных методов: назначение исполнителя, доска, фильтрация."""
         test_app.register_user("lead1", "lead1@test.local", "LeadPass1!", UserRole.TEAM_LEAD)
-        test_app.register_user("dev3", "dev3@test.local", "DevPass3!", UserRole.DEVELOPER)
+        dev3_user = test_app.register_user("dev3", "dev3@test.local", "DevPass3!", UserRole.DEVELOPER)
         test_app.login("lead1", "LeadPass1!")
 
         task = test_app.create_ticket("p1", "Task Assignment", "Desc", estimated_hours=3.0)
-        assigned = test_app.assign_ticket(task.id, "dev3")
-        assert assigned.assignee_id == "dev3"
+        assigned = test_app.assign_ticket(task.id, dev3_user.id)
+        assert assigned.assignee_id == dev3_user.id
 
         board = test_app.get_board_state()
         assert TaskStatus.BACKLOG in board
@@ -182,9 +184,15 @@ class TestAppIntegrationDay5:
         not_found = test_app.filter_tickets(query="NonExisting")
         assert len(not_found) == 0
 
-    def test_lookup_by_issue_key_and_session_security(self):
+    def test_lookup_by_issue_key_and_session_security(self, tmp_path):
         """Проверка поиска по issue_key (TP-101), короткого пароля и истечения сессии."""
-        app = TaskPulseApp(config=AppConfig(jwt_expiry_minutes=-1, password_salt_rounds=1000))
+        app = TaskPulseApp(
+            config=AppConfig(
+                jwt_expiry_minutes=-1,
+                password_salt_rounds=1000,
+                log_file=str(tmp_path / "sec_expired.log"),
+            )
+        )
         with pytest.raises(ValidationError, match="6 символов"):
             app.register_user("short", "short@test.local", "123", UserRole.DEVELOPER)
 
@@ -193,7 +201,7 @@ class TestAppIntegrationDay5:
         with pytest.raises(PermissionDeniedError, match="истек"):
             app.create_ticket("p1", "Expired", "Desc", estimated_hours=1.0)
 
-        active_app = TaskPulseApp()
+        active_app = TaskPulseApp(config=AppConfig(log_file=str(tmp_path / "sec_active.log")))
         active_app.register_user("usr2", "u2@test.local", "ValidPass123", UserRole.DEVELOPER)
         active_app.login("usr2", "ValidPass123")
         task = active_app.create_ticket("p1", "Key lookup", "Desc", estimated_hours=2.0)
@@ -203,8 +211,9 @@ class TestAppIntegrationDay5:
         wl = active_app.log_spent_time(task.issue_key, 30, "Работа по ключу")
         assert wl.task_id == task.id
 
-    def test_main_e2e_and_interactive_cli(self, monkeypatch):
+    def test_main_e2e_and_interactive_cli(self, monkeypatch, tmp_path):
         """Проверка безошибочного запуска демо и интерактивного меню main.py."""
+        monkeypatch.setenv("LOG_FILE", str(tmp_path / "cli_demo.log"))
         from src.main import run_e2e_integration_demo, run_interactive_cli
         run_e2e_integration_demo()
 

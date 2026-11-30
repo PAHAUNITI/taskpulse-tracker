@@ -21,7 +21,11 @@ from src.domain.exceptions import (
     ValidationError,
     WipLimitExceededError,
 )
+from src.infrastructure.logger import get_logger
 from .validation import validate_task_input
+
+
+logger = get_logger("tasks")
 
 
 class TaskService:
@@ -56,9 +60,14 @@ class TaskService:
     ) -> Task:
         """Создает задачу в бэклоге с автогенерацией уникального ключа TP-XXX."""
         if actor_role == UserRole.OBSERVER:
+            logger.warning("Task creation denied for OBSERVER actor_id=%s", creator_id)
             raise PermissionDeniedError("Наблюдатель не имеет прав на создание задач.")
 
-        validate_task_input(title, estimated_hours)
+        try:
+            validate_task_input(title, estimated_hours)
+        except ValidationError as err:
+            logger.warning("Invalid task input: %s", err)
+            raise
 
         self._task_counter += 1
         issue_key = f"TP-{self._task_counter}"
@@ -76,6 +85,7 @@ class TaskService:
             estimated_hours=estimated_hours,
         )
         self._tasks[task_id] = task
+        logger.info("Task created: key=%s priority=%s est_min=%s", issue_key, priority.value, task.estimated_minutes)
         return task
 
     def get_task(self, task_id: str) -> Task:
@@ -87,6 +97,8 @@ class TaskService:
 
     def find_task(self, identifier: str) -> Task:
         """Находит задачу по внутреннему ID (task_101) или по ключу (TP-101)."""
+        if not isinstance(identifier, str) or not identifier.strip():
+            raise ValidationError("Идентификатор или ключ задачи не может быть пустым.")
         clean_id = identifier.strip()
         if clean_id in self._tasks:
             return self._tasks[clean_id]
@@ -94,6 +106,7 @@ class TaskService:
         for task in self._tasks.values():
             if task.issue_key.upper() == upper_key:
                 return task
+        logger.warning("Task lookup failed: identifier='%s'", clean_id)
         raise ValidationError(f"Задача '{identifier}' не найдена.")
 
     def list_tasks(self) -> List[Task]:
@@ -117,6 +130,7 @@ class TaskService:
             return
         tasks_in_col = self.get_tasks_by_status(target_status)
         if is_wip_limit_exceeded(tasks_in_col, limit):
+            logger.warning("WIP limit exceeded for column=%s limit=%s", target_status.value, limit)
             raise WipLimitExceededError(
                 f"Превышен WIP-лимит для колонки '{target_status.value}' "
                 f"(лимит: {limit}, текущих задач: {len(tasks_in_col)})."
@@ -125,6 +139,7 @@ class TaskService:
     def move_task_status(self, task_id: str, new_status: TaskStatus, actor_role: UserRole) -> Task:
         """Перемещает карточку задачи с проверкой допустимых переходов и WIP-лимитов."""
         if actor_role == UserRole.OBSERVER:
+            logger.warning("Status transition denied for OBSERVER on task=%s", task_id)
             raise PermissionDeniedError("Наблюдатель не имеет прав на смену статуса задачи.")
 
         task = self.find_task(task_id)
@@ -133,6 +148,7 @@ class TaskService:
 
         allowed = VALID_STATUS_TRANSITIONS.get(task.status, set())
         if new_status not in allowed:
+            logger.warning("Invalid transition on %s: %s -> %s", task.issue_key, task.status.value, new_status.value)
             raise InvalidStatusTransitionError(
                 f"Недопустимый переход из '{task.status.value}' в '{new_status.value}'."
             )
@@ -140,6 +156,7 @@ class TaskService:
         self._ensure_wip_capacity(new_status)
         updated = replace(task, status=new_status)
         self._tasks[task.id] = updated
+        logger.info("Task moved: key=%s %s -> %s", task.issue_key, task.status.value, new_status.value)
         return updated
 
     def assign_task(self, task_id: str, assignee_id: Optional[str], actor_role: UserRole) -> Task:
@@ -148,8 +165,10 @@ class TaskService:
         try:
             updated = assign_domain_task(task, assignee_id, actor_role)
         except PermissionError as err:
+            logger.warning("Assign denied on %s for role=%s", task.issue_key, actor_role.value)
             raise PermissionDeniedError(str(err)) from err
         self._tasks[task.id] = updated
+        logger.info("Task assigned: key=%s assignee_id=%s", task.issue_key, assignee_id)
         return updated
 
     def filter_tasks(
@@ -171,7 +190,9 @@ class TaskService:
             q = query.strip().lower()
             results = [
                 t for t in results
-                if q in t.title.lower() or q in t.description.lower() or q in t.issue_key.lower()
+                if q in t.title.lower()
+                or q in (t.description or "").lower()
+                or q in t.issue_key.lower()
             ]
         return results
 

@@ -131,14 +131,15 @@ def create_task(
     sprint_id: Optional[str] = None,
 ) -> Task:
     """Создает новую задачу с начальным статусом BACKLOG."""
-    est_minutes = int(estimated_hours * 60)
+    est_minutes = round(estimated_hours * 60)
+    safe_description = description if isinstance(description, str) else ""
     now_iso = datetime.now(timezone.utc).isoformat()
     return Task(
         id=id,
         issue_key=issue_key,
         project_id=project_id,
         title=title,
-        description=description,
+        description=safe_description,
         task_type=task_type,
         priority=priority,
         status=TaskStatus.BACKLOG,

@@ -6,7 +6,11 @@ from typing import Dict, List
 import uuid
 from src.domain.contracts import UserRole, Worklog, log_work_time
 from src.domain.exceptions import PermissionDeniedError, ValidationError
+from src.infrastructure.logger import get_logger
 from src.modules.tasks.service import TaskService
+
+
+logger = get_logger("time_tracking")
 
 
 class TimeTrackingService:
@@ -28,12 +32,19 @@ class TimeTrackingService:
         Регистрирует затраченное рабочее время и обновляет счетчики задачи.
         """
         if actor_role == UserRole.OBSERVER:
+            logger.warning("Worklog denied for OBSERVER user_id=%s", user_id)
             raise PermissionDeniedError("Наблюдатель не имеет прав на списание рабочего времени.")
 
+        if isinstance(duration_minutes, bool) or not isinstance(duration_minutes, int):
+            logger.warning("Invalid duration type for worklog on task=%s", task_id)
+            raise ValidationError("Длительность списания должна быть целым числом минут.")
+
         if duration_minutes <= 0:
+            logger.warning("Non-positive duration (%s) rejected on task=%s", duration_minutes, task_id)
             raise ValidationError("Длительность списания должна быть строго больше 0 минут.")
 
         if duration_minutes > 1440:  # максимум 24 часа за одно списание
+            logger.warning("Excessive duration (%s min) rejected on task=%s", duration_minutes, task_id)
             raise ValidationError("Нельзя списать более 24 часов за одну запись.")
 
         # Получаем задачу по ID или ключу и пересчитываем агрегаты
@@ -44,13 +55,20 @@ class TimeTrackingService:
             task=task,
             duration_minutes=duration_minutes,
             user_id=user_id,
-            comment=comment.strip() if comment else "Без комментария",
+            comment=comment.strip() if isinstance(comment, str) and comment.strip() else "Без комментария",
             worklog_id=worklog_id,
         )
 
         # Сохраняем обновленную задачу через публичный API TaskService
         self._task_service.save_task(updated_task)
         self._worklogs[worklog_id] = worklog
+        logger.info(
+            "Worklog recorded: id=%s task=%s minutes=%s user_id=%s",
+            worklog_id,
+            updated_task.issue_key,
+            duration_minutes,
+            user_id,
+        )
 
         return worklog
 

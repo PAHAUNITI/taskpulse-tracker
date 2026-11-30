@@ -10,6 +10,10 @@ from config.settings import AppConfig, load_config
 from src.app import TaskPulseApp
 from src.domain.contracts import Task, TaskPriority, TaskStatus, TaskType, User, UserRole
 from src.domain.exceptions import DomainError
+from src.infrastructure.logger import get_logger
+
+
+logger = get_logger("main")
 
 
 STATUS_MENU: Dict[str, TaskStatus] = {
@@ -163,6 +167,7 @@ def run_e2e_integration_demo() -> None:
     print_banner(config.app_version, config.environment)
 
     app = _run_scenario_1_init(config)
+    logger.info("Application started in E2E demo mode")
     dev_user = _run_scenario_2_auth(app)
     tasks = _run_scenario_3_tasks(app)
     _run_scenario_4_kanban(app, dev_user.id, tasks)
@@ -171,6 +176,7 @@ def run_e2e_integration_demo() -> None:
     print("\n" + "=" * 76)
     print("       РЕЗУЛЬТАТ: Все 5 интеграционных сценариев выполнены успешно!")
     print("=" * 76)
+    app.shutdown()
 
 
 def _cli_show_board(app: TaskPulseApp) -> None:
@@ -257,14 +263,18 @@ def run_interactive_cli() -> None:
         choice = input("Выберите действие > ").strip()
         if choice == "0":
             print("Завершение работы TaskPulse. До свидания!")
+            app.shutdown()
             break
         handler = actions.get(choice)
         if not handler:
+            logger.warning("Unknown CLI command entered: '%s'", choice)
             print("[!] Неизвестная команда.")
             continue
         try:
+            logger.debug("Executing CLI command '%s'", choice)
             handler(app)
-        except (DomainError, ValueError) as err:
+        except (DomainError, ValueError, OverflowError, TypeError) as err:
+            logger.error("CLI action '%s' failed: %s", choice, err)
             print(f"[ОШИБКА]: {err}")
 
 
@@ -282,6 +292,7 @@ def main() -> int:
             run_e2e_integration_demo()
         return 0
     except Exception as err:
+        logger.critical("Unhandled critical failure: %s", err, exc_info=True)
         print(f"[КРИТИЧЕСКАЯ ОШИБКА ПРИЛОЖЕНИЯ]: {err}")
         return 1
 

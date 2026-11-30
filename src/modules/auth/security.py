@@ -20,6 +20,9 @@ def hash_password(password: str, iterations: int = 100000) -> Tuple[str, str]:
     Returns:
         Кортеж (хэш_пароля_hex, соль_hex).
     """
+    if not isinstance(password, str) or not password.strip():
+        raise ValueError("Пароль не может быть пустым или состоять только из пробелов.")
+
     if len(password) < 6:
         raise ValueError("Пароль должен содержать не менее 6 символов.")
     
@@ -42,5 +45,7 @@ def verify_password(password: str, password_hash_hex: str, salt_hex: str, iterat
 
 def validate_email_format(email: str) -> bool:
     """Проверяет корректность формата адреса электронной почты."""
+    if not isinstance(email, str) or not email.strip():
+        return False
     pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
     return bool(re.match(pattern, email.strip()))

@@ -17,6 +17,8 @@ class AppConfig:
     jwt_expiry_minutes: int = 1440  # 24 часа
     wip_limit_default: int = 3
     password_salt_rounds: int = 100000
+    log_file: str = "application.log"
+    log_level: str = "DEBUG"
 
 
 def load_config() -> AppConfig:
@@ -29,4 +31,6 @@ def load_config() -> AppConfig:
         jwt_secret=os.getenv("JWT_SECRET", "taskpulse-dev-secret-key-123"),
         jwt_expiry_minutes=int(os.getenv("JWT_EXPIRY_MINUTES", "1440")),
         wip_limit_default=int(os.getenv("WIP_LIMIT_DEFAULT", "3")),
+        log_file=os.getenv("LOG_FILE", "application.log"),
+        log_level=os.getenv("LOG_LEVEL", "DEBUG"),
     )

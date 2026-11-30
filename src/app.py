@@ -3,6 +3,7 @@
 Обеспечивает интеграцию подсистем Auth, Tasks и TimeTracking в единый контур.
 """
 
+import logging
 from typing import Any, Dict, List, Optional
 import uuid
 
@@ -16,10 +17,14 @@ from src.domain.contracts import (
     UserRole,
     Worklog,
 )
-from src.domain.exceptions import PermissionDeniedError
+from src.domain.exceptions import PermissionDeniedError, ValidationError
+from src.infrastructure.logger import configure_logging, get_logger
 from src.modules.auth import AuthService, AuthSession
 from src.modules.tasks import TaskService
 from src.modules.time_tracking import TimeTrackingService, calculate_sprint_burndown
+
+
+logger = get_logger("app")
 
 
 class TaskPulseApp:
@@ -34,8 +39,12 @@ class TaskPulseApp:
         auth_service: Optional[AuthService] = None,
         task_service: Optional[TaskService] = None,
         time_service: Optional[TimeTrackingService] = None,
+        log_file: Optional[str] = None,
     ):
         self.config: AppConfig = config or load_config()
+        resolved_level = getattr(logging, self.config.log_level.upper(), logging.INFO)
+        configure_logging(log_file=log_file or self.config.log_file, level=resolved_level)
+
         self.auth_service: AuthService = auth_service or AuthService()
         self.task_service: TaskService = task_service or TaskService()
         self.time_service: TimeTrackingService = time_service or TimeTrackingService(self.task_service)
@@ -44,6 +53,11 @@ class TaskPulseApp:
         self._current_session: Optional[AuthSession] = None
 
         self._configure_kanban_limits()
+        logger.info(
+            "TaskPulseApp initialized (env=%s, wip_default=%s)",
+            self.config.environment,
+            self.config.wip_limit_default,
+        )
 
     def _configure_kanban_limits(self) -> None:
         """Применяет системные лимиты незавершенного производства (WIP) из конфигурации."""
@@ -94,15 +108,25 @@ class TaskPulseApp:
 
     def logout(self) -> None:
         """Завершает текущую пользовательскую сессию."""
+        if self._current_user:
+            logger.info("User logged out: username=%s", self._current_user.username)
         self._current_session = None
         self._current_user = None
+
+    def shutdown(self) -> None:
+        """Корректно завершает сеанс работы ядра приложения."""
+        self.logout()
+        logger.info("Application shutdown completed")
 
     def _require_auth(self) -> User:
         """Проверяет наличие и актуальность активной сессии пользователя."""
         if not self._current_user or not self._current_session:
+            logger.warning("Unauthorized operation attempt blocked")
             raise PermissionDeniedError("Операция запрещена: пользователь не аутентифицирован.")
         if not self.auth_service.is_session_valid(self._current_session.token):
+            username = self._current_user.username
             self.logout()
+            logger.warning("Expired session rejected for username=%s", username)
             raise PermissionDeniedError("Срок действия сессии истек. Выполните повторный вход.")
         return self._current_user
 
@@ -134,8 +158,16 @@ class TaskPulseApp:
         return self.task_service.move_task_status(task_id, new_status, user.role)
 
     def assign_ticket(self, task_id: str, assignee_id: Optional[str]) -> Task:
-        """Назначает исполнителя на тикет."""
+        """Назначает исполнителя на тикет с проверкой его существования в AuthService."""
         user = self._require_auth()
+        if assignee_id is not None:
+            try:
+                self.auth_service.get_user(assignee_id)
+            except ValidationError as err:
+                logger.warning("Cannot assign task=%s: unknown assignee_id='%s'", task_id, assignee_id)
+                raise ValidationError(
+                    f"Невозможно назначить задачу: пользователь '{assignee_id}' не зарегистрирован."
+                ) from err
         return self.task_service.assign_task(task_id, assignee_id, user.role)
 
     def log_spent_time(
