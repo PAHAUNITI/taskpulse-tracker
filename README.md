@@ -6,7 +6,7 @@
 > **Руководитель практики:** Роман Владимирович  
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Day 7 Complete](https://img.shields.io/badge/Status-Day%207%20Exceptions%20%26%20Validation-success.svg)](#)
+[![Status: Day 8 Complete](https://img.shields.io/badge/Status-Day%208%20Test%20Strategy%20%26%20Cases-success.svg)](#)
 [![Architecture: Facade + DI](https://img.shields.io/badge/Architecture-Facade%20%2B%20DI%20Container-blueviolet.svg)](#)
 [![Coding Standards: ECC](https://img.shields.io/badge/Standard-CODING__STANDARDS.md-orange.svg)](docs/CODING_STANDARDS.md)
 [![Tests: 42 Passed (91%)](https://img.shields.io/badge/Tests-42%20Passed%20(91%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
@@ -94,7 +94,13 @@ taskpulse-tracker/
 ├── docs/                                  # Проектная документация и отчеты
 │   ├── CODING_STANDARDS.md                # Официальный стандарт кодирования проекта
 │   ├── requirements/                      # Спецификация требований (functional.md, non-functional.md)
-│   ├── diagrams/                          # Обновленные диаграммы UML (День 7) и скриншоты тестов
+│   ├── testing/                           # Документация тестирования Дня 8 (Strategy, Scenarios, Cases, RTM)
+│   │   ├── TEST_STRATEGY.md               # Стратегия тестирования (реальный скоуп CLI/ядра и исключения)
+│   │   ├── TEST_SCENARIOS.md              # 16 тестовых сценариев (TS-01..TS-16)
+│   │   ├── TEST_CASES.md                  # 20 воспроизводимых тест-кейсов (TC-01..TC-20)
+│   │   ├── TEST_DESIGN.md                 # Методы тест-дизайна (EP, BVA, Decision Table, State Transition)
+│   │   └── TRACEABILITY_MATRIX.md         # Матрица трассируемости FR-01..FR-12 и расчёт покрытия (75.0%)
+│   ├── diagrams/                          # Диаграммы UML, DFD/IDEF0 и скриншоты тестов/документации
 │   └── reports/                           # Официальные отчеты по дням практики (.docx)
 │       ├── day-1-report.docx              # Отчет за День 1
 │       ├── day-2-report.docx              # Отчет за День 2
@@ -102,7 +108,8 @@ taskpulse-tracker/
 │       ├── day-4-report.docx              # Отчет за День 4
 │       ├── day-5-report.docx              # Отчет за День 5 (Интеграция)
 │       ├── day-6-report.docx              # Отчет за День 6 (Отладка и логирование)
-│       └── day-7-report.docx              # Официальный отчет за День 7 (Исключения и валидация)
+│       ├── day-7-report.docx              # Отчет за День 7 (Исключения и валидация)
+│       └── day-8-report.docx              # Официальный отчет за День 8 (Стратегия и тест-кейсы)
 ├── src/                                   # Исходный код программного комплекса
 │   ├── app.py                             # Фасад приложения и DI (TaskPulseApp)
 │   ├── main.py                            # Единая точка запуска (глобальный try/except/finally)
@@ -140,6 +147,7 @@ taskpulse-tracker/
 - [x] **День 5:** Завершение разработки модулей (поиск задач, Burndown аналитика), создание точки входа (main.py), фасад (app.py), интеграция компонентов, тестирование 5 сквозных сценариев (26 тестов, 91% coverage) и подготовка официального отчета.
 - [x] **День 6:** Отладка через `pdb` (4 точки останова), устранение выявленных ошибок (`BUG-001`..`BUG-004`), внедрение системы логирования `application.log` с маскировкой секретов и повторное тестирование (33 теста, 90% coverage).
 - [x] **День 7:** Иерархия пользовательских исключений (`DomainError` -> 8 классов, безопасные `user_message`), централизованная валидация (`validators.py`), блоки `try/except/finally` во всех модулях, обновление UML-диаграмм и тестирование 8+ сценариев исключений (42 теста, 91% coverage).
+- [x] **День 8:** Стратегия тестирования (`TEST_STRATEGY.md`), 16 тестовых сценариев (`TEST_SCENARIOS.md`), 20 воспроизводимых тест-кейсов (`TEST_CASES.md`), применение 4 методов тест-дизайна (`TEST_DESIGN.md`), матрица трассируемости и честный расчёт покрытия функциональных требований — 75.0% (`9/12` FR) в `TRACEABILITY_MATRIX.md`, подготовка тестовой среды к Дню 9.
 
 ---
 
