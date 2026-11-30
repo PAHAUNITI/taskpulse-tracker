@@ -10,7 +10,7 @@ from config.settings import AppConfig, load_config
 from src.app import TaskPulseApp
 from src.domain.contracts import Task, TaskPriority, TaskStatus, TaskType, User, UserRole
 from src.domain.exceptions import DomainError
-from src.infrastructure.logger import get_logger
+from src.infrastructure.logger import close_logging, get_logger
 
 
 logger = get_logger("main")
@@ -239,8 +239,28 @@ def _cli_switch_user(app: TaskPulseApp) -> None:
     print(f"[+] Выполнен вход: {username}")
 
 
+def _execute_cli_action(
+    handler: Callable[[TaskPulseApp], None],
+    choice: str,
+    app: TaskPulseApp,
+) -> None:
+    """Выполняет выбранную команду CLI с изолированным перехватом исключений."""
+    try:
+        logger.debug("Executing CLI command '%s'", choice)
+        handler(app)
+    except DomainError as err:
+        logger.error("CLI domain error [%s]: %s", err.error_code, err.message)
+        print(f"[ОШИБКА {err.error_code}]: {err.user_message}")
+    except (ValueError, OverflowError, TypeError) as err:
+        logger.warning("CLI input parsing error on command '%s': %s", choice, err)
+        print("[ОШИБКА ВВОДА]: Некорректный числовой или текстовый формат данных.")
+    except Exception:
+        logger.critical("Unexpected error in CLI command '%s'", choice, exc_info=True)
+        print("[ОШИБКА]: Произошел внутренний сбой операции. Подробности записаны в журнал.")
+
+
 def run_interactive_cli() -> None:
-    """Запускает интерактивное консольное меню оператора."""
+    """Запускает интерактивное консольное меню оператора с защитой ресурсов."""
     config = load_config()
     app = TaskPulseApp(config=config)
     print_banner(config.app_version, config.environment)
@@ -257,29 +277,26 @@ def run_interactive_cli() -> None:
         "6": _cli_switch_user,
     }
 
-    while True:
-        user_name = app.current_user.username if app.current_user else "Гость"
-        print(f"\n[Сеанс: {user_name}] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход")
-        choice = input("Выберите действие > ").strip()
-        if choice == "0":
-            print("Завершение работы TaskPulse. До свидания!")
-            app.shutdown()
-            break
-        handler = actions.get(choice)
-        if not handler:
-            logger.warning("Unknown CLI command entered: '%s'", choice)
-            print("[!] Неизвестная команда.")
-            continue
-        try:
-            logger.debug("Executing CLI command '%s'", choice)
-            handler(app)
-        except (DomainError, ValueError, OverflowError, TypeError) as err:
-            logger.error("CLI action '%s' failed: %s", choice, err)
-            print(f"[ОШИБКА]: {err}")
+    try:
+        while True:
+            user_name = app.current_user.username if app.current_user else "Гость"
+            print(f"\n[Сеанс: {user_name}] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход")
+            choice = input("Выберите действие > ").strip()
+            if choice == "0":
+                print("Завершение работы TaskPulse. До свидания!")
+                break
+            handler = actions.get(choice)
+            if not handler:
+                logger.warning("Unknown CLI command entered: '%s'", choice)
+                print("[!] Неизвестная команда.")
+                continue
+            _execute_cli_action(handler, choice, app)
+    finally:
+        app.shutdown()
 
 
 def main() -> int:
-    """Точка входа CLI-приложения с обработкой аргументов командной строки."""
+    """Точка входа CLI-приложения с глобальной обработкой ошибок и очисткой ресурсов."""
     parser = argparse.ArgumentParser(description="TaskPulse Issue Tracker & Kanban")
     parser.add_argument("--interactive", action="store_true", help="Интерактивное меню CLI")
     parser.add_argument("--demo", action="store_true", help="Автоматическое интеграционное демо")
@@ -291,10 +308,16 @@ def main() -> int:
         else:
             run_e2e_integration_demo()
         return 0
-    except Exception as err:
-        logger.critical("Unhandled critical failure: %s", err, exc_info=True)
-        print(f"[КРИТИЧЕСКАЯ ОШИБКА ПРИЛОЖЕНИЯ]: {err}")
+    except DomainError as err:
+        logger.error("Application stopped with DomainError [%s]: %s", err.error_code, err.message)
+        print(f"[ОШИБКА {err.error_code}]: {err.user_message}")
         return 1
+    except Exception:
+        logger.critical("Unhandled critical failure in main()", exc_info=True)
+        print("[КРИТИЧЕСКАЯ ОШИБКА]: Произошел сбой приложения. Подробности записаны в журнал.")
+        return 1
+    finally:
+        close_logging()
 
 
 if __name__ == "__main__":

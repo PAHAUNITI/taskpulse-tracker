@@ -16,7 +16,7 @@ from src.domain.contracts import (
     TaskType,
     UserRole,
 )
-from src.domain.exceptions import AuthenticationError, ValidationError
+from src.domain.exceptions import AuthenticationError, ConflictError, NotFoundError, ValidationError
 from src.infrastructure.logger import configure_logging, get_logger, sanitize_log_text
 
 
@@ -49,11 +49,11 @@ class TestBugFixesDay6:
         assert user.email == "pavel@taskpulse.io"
 
         # Дубликат логина после нормализации отклоняется
-        with pytest.raises(ValidationError, match="уже существует"):
+        with pytest.raises(ConflictError, match="уже существует"):
             app.register_user("pavel_dev", "other@taskpulse.io", "StrongPass2!")
 
         # Дубликат email в другом регистре отклоняется
-        with pytest.raises(ValidationError, match="email"):
+        with pytest.raises(ConflictError, match="email"):
             app.register_user("another_dev", "PAVEL@taskpulse.io", "StrongPass2!")
 
         # Пароль только из пробелов запрещен
@@ -136,7 +136,7 @@ class TestBugFixesDay6:
 
         task = app.create_ticket("p1", "Проверка исполнителя", "Описание", estimated_hours=2.0)
 
-        with pytest.raises(ValidationError, match="не зарегистрирован"):
+        with pytest.raises(NotFoundError, match="не зарегистрирован"):
             app.assign_ticket(task.id, "ghost_user_999")
 
         assigned = app.assign_ticket(task.id, dev.id)

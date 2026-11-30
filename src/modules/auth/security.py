@@ -23,8 +23,8 @@ def hash_password(password: str, iterations: int = 100000) -> Tuple[str, str]:
     if not isinstance(password, str) or not password.strip():
         raise ValueError("Пароль не может быть пустым или состоять только из пробелов.")
 
-    if len(password) < 6:
-        raise ValueError("Пароль должен содержать не менее 6 символов.")
+    if len(password) < 6 or len(password) > 128:
+        raise ValueError("Пароль должен содержать от 6 до 128 символов.")
     
     salt = os.urandom(16)
     key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)

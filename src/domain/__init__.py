@@ -14,6 +14,25 @@ from .contracts import (
     assign_task,
     is_wip_limit_exceeded,
 )
+from .exceptions import (
+    DomainError,
+    ValidationError,
+    NotFoundError,
+    AuthenticationError,
+    PermissionDeniedError,
+    BusinessRuleError,
+    WipLimitExceededError,
+    InvalidStatusTransitionError,
+    ConflictError,
+    StorageError,
+)
+from .validators import (
+    require_non_empty_string,
+    validate_optional_text,
+    validate_number_range,
+    validate_email_address,
+    validate_password_strength,
+)
 
 __all__ = [
     "User",
@@ -30,4 +49,19 @@ __all__ = [
     "log_work_time",
     "assign_task",
     "is_wip_limit_exceeded",
+    "DomainError",
+    "ValidationError",
+    "NotFoundError",
+    "AuthenticationError",
+    "PermissionDeniedError",
+    "BusinessRuleError",
+    "WipLimitExceededError",
+    "InvalidStatusTransitionError",
+    "ConflictError",
+    "StorageError",
+    "require_non_empty_string",
+    "validate_optional_text",
+    "validate_number_range",
+    "validate_email_address",
+    "validate_password_strength",
 ]

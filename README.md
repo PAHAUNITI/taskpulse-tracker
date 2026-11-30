@@ -6,10 +6,10 @@
 > **Руководитель практики:** Роман Владимирович  
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Day 6 Complete](https://img.shields.io/badge/Status-Day%206%20Debugged%20%26%20Logged-success.svg)](#)
+[![Status: Day 7 Complete](https://img.shields.io/badge/Status-Day%207%20Exceptions%20%26%20Validation-success.svg)](#)
 [![Architecture: Facade + DI](https://img.shields.io/badge/Architecture-Facade%20%2B%20DI%20Container-blueviolet.svg)](#)
 [![Coding Standards: ECC](https://img.shields.io/badge/Standard-CODING__STANDARDS.md-orange.svg)](docs/CODING_STANDARDS.md)
-[![Tests: 33 Passed (90%)](https://img.shields.io/badge/Tests-33%20Passed%20(90%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
+[![Tests: 42 Passed (91%)](https://img.shields.io/badge/Tests-42%20Passed%20(91%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
 
 ---
 
@@ -80,7 +80,7 @@ python -m src.main --interactive
 ```bash
 $env:PYTHONPATH="."; python -m pytest -v --cov=src --cov-report=term-missing
 ```
-*Результат:* **33 passed, 90% суммарное покрытие (ядро фасада `src/app.py` — 100%)**.
+*Результат:* **42 passed, 91% суммарное покрытие (ядро фасада `src/app.py` — 100%, исключения — 100%, валидаторы — 94%)**.
 
 ---
 
@@ -94,33 +94,36 @@ taskpulse-tracker/
 ├── docs/                                  # Проектная документация и отчеты
 │   ├── CODING_STANDARDS.md                # Официальный стандарт кодирования проекта
 │   ├── requirements/                      # Спецификация требований (functional.md, non-functional.md)
-│   ├── diagrams/                          # Диаграммы UML/IDEF0/DFD и скриншоты отладки/тестов
+│   ├── diagrams/                          # Обновленные диаграммы UML (День 7) и скриншоты тестов
 │   └── reports/                           # Официальные отчеты по дням практики (.docx)
 │       ├── day-1-report.docx              # Отчет за День 1
 │       ├── day-2-report.docx              # Отчет за День 2
 │       ├── day-3-report.docx              # Отчет за День 3
 │       ├── day-4-report.docx              # Отчет за День 4
 │       ├── day-5-report.docx              # Отчет за День 5 (Интеграция)
-│       └── day-6-report.docx              # Официальный отчет за День 6 (Отладка и логирование)
+│       ├── day-6-report.docx              # Отчет за День 6 (Отладка и логирование)
+│       └── day-7-report.docx              # Официальный отчет за День 7 (Исключения и валидация)
 ├── src/                                   # Исходный код программного комплекса
 │   ├── app.py                             # Фасад приложения и DI (TaskPulseApp)
-│   ├── main.py                            # Единая точка запуска (Single Entry Point / CLI)
+│   ├── main.py                            # Единая точка запуска (глобальный try/except/finally)
 │   ├── infrastructure/                    # Инфраструктурный слой
-│   │   └── logger.py                      # Единая система логирования (application.log + MaskingFilter)
+│   │   └── logger.py                      # Система логирования (application.log + Masking + StorageError)
 │   ├── client/types/index.ts              # Каркас клиентских типов TypeScript
 │   ├── server/api/routes.py               # Каркас серверных маршрутов API
 │   ├── modules/                           # Функциональные программные модули
-│   │   ├── auth/                          # Модуль 1: Аутентификация и безопасность
-│   │   ├── tasks/                         # Модуль 2: Задачи и воркфлоу Kanban
-│   │   └── time_tracking/                 # Модуль 3: Учет времени и Burndown аналитика
+│   │   ├── auth/                          # Модуль 1: Аутентификация, RBAC и ConflictError
+│   │   ├── tasks/                         # Модуль 2: Задачи, Kanban, NotFoundError и WIP-лимиты
+│   │   └── time_tracking/                 # Модуль 3: Учет времени, валидация DONE и Burndown
 │   └── domain/                            # Доменная модель и контракты (SSOT)
 │       ├── contracts.py                   # Frozen dataclass сущности и чистые функции
-│       └── exceptions.py                  # Иерархия доменных исключений
-├── tests/                                 # Автоматические тесты (33 теста, 90% coverage)
+│       ├── exceptions.py                  # Иерархия DomainError (9 пользовательских классов)
+│       └── validators.py                  # Централизованные валидаторы типов, длин, форматов и границ
+├── tests/                                 # Автоматические тесты (42 теста, 91% coverage)
 │   ├── test_domain_contracts.py           # 9 тестов доменных контрактов
 │   ├── test_modules_day4.py               # 9 тестов изолированных модулей
 │   ├── test_integration_day5.py           # 8 тестов сквозной интеграции и CLI
-│   └── test_debugging_and_logging_day6.py # 7 тестов отладки багов и системы логирования
+│   ├── test_debugging_and_logging_day6.py # 7 тестов отладки багов и системы логирования
+│   └── test_exceptions_and_validation_day7.py # 9 тестов исключений и граничной валидации
 ├── .gitignore                             # Настройки исключений Git (включая *.log)
 ├── docker-compose.yml                     # Сценарий оркестрации контейнеров
 └── README.md                              # Главный файл документации репозитория
@@ -136,6 +139,7 @@ taskpulse-tracker/
 - [x] **День 4:** Организация структуры проекта, определение стандартов кодирования (CODING_STANDARDS.md), программная реализация 3 модулей (Auth, Tasks, TimeTracking) и первичное тестирование (18 тестов, 89% покрытия).
 - [x] **День 5:** Завершение разработки модулей (поиск задач, Burndown аналитика), создание точки входа (main.py), фасад (app.py), интеграция компонентов, тестирование 5 сквозных сценариев (26 тестов, 91% coverage) и подготовка официального отчета.
 - [x] **День 6:** Отладка через `pdb` (4 точки останова), устранение выявленных ошибок (`BUG-001`..`BUG-004`), внедрение системы логирования `application.log` с маскировкой секретов и повторное тестирование (33 теста, 90% coverage).
+- [x] **День 7:** Иерархия пользовательских исключений (`DomainError` -> 8 классов, безопасные `user_message`), централизованная валидация (`validators.py`), блоки `try/except/finally` во всех модулях, обновление UML-диаграмм и тестирование 8+ сценариев исключений (42 теста, 91% coverage).
 
 ---
 

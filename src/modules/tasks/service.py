@@ -17,10 +17,12 @@ from src.domain.contracts import (
 )
 from src.domain.exceptions import (
     InvalidStatusTransitionError,
+    NotFoundError,
     PermissionDeniedError,
     ValidationError,
     WipLimitExceededError,
 )
+from src.domain.validators import require_non_empty_string, validate_number_range
 from src.infrastructure.logger import get_logger
 from .validation import validate_task_input
 
@@ -41,11 +43,12 @@ class TaskService:
 
     def set_wip_limit(self, status: TaskStatus, limit: int, actor_role: UserRole) -> None:
         """Устанавливает лимит незавершенного производства (только Тимлид)."""
-        if actor_role != UserRole.TEAM_LEAD and actor_role != UserRole.ADMINISTRATOR:
+        if actor_role not in (UserRole.TEAM_LEAD, UserRole.ADMINISTRATOR):
             raise PermissionDeniedError("Установка WIP-лимитов разрешена только Тимлиду.")
-        if limit < 0:
-            raise ValidationError("WIP-лимит не может быть отрицательным.")
-        self._wip_limits[status] = limit
+        if not isinstance(status, TaskStatus):
+            raise ValidationError("Некорректный статус для WIP-лимита.")
+        valid_limit = int(validate_number_range(limit, "WIP-лимит", min_value=0, max_value=100, integer_only=True))
+        self._wip_limits[status] = valid_limit
 
     def create_task(
         self,
@@ -56,17 +59,21 @@ class TaskService:
         task_type: TaskType,
         estimated_hours: float,
         creator_id: str,
-        actor_role: UserRole
+        actor_role: UserRole,
     ) -> Task:
         """Создает задачу в бэклоге с автогенерацией уникального ключа TP-XXX."""
         if actor_role == UserRole.OBSERVER:
             logger.warning("Task creation denied for OBSERVER actor_id=%s", creator_id)
             raise PermissionDeniedError("Наблюдатель не имеет прав на создание задач.")
 
+        if not isinstance(priority, TaskPriority) or not isinstance(task_type, TaskType):
+            raise ValidationError("Некорректный тип или приоритет задачи.")
+
         try:
-            validate_task_input(title, estimated_hours)
+            clean_project = require_non_empty_string(project_id, "ID проекта", min_len=2, max_len=64)
+            clean_title, valid_hours, clean_desc = validate_task_input(title, estimated_hours, description)
         except ValidationError as err:
-            logger.warning("Invalid task input: %s", err)
+            logger.warning("Invalid task input: %s", err.message)
             raise
 
         self._task_counter += 1
@@ -76,13 +83,13 @@ class TaskService:
         task = create_domain_task(
             id=task_id,
             issue_key=issue_key,
-            project_id=project_id,
-            title=title.strip(),
-            description=description,
+            project_id=clean_project,
+            title=clean_title,
+            description=clean_desc,
             task_type=task_type,
             priority=priority,
             creator_id=creator_id,
-            estimated_hours=estimated_hours,
+            estimated_hours=valid_hours,
         )
         self._tasks[task_id] = task
         logger.info("Task created: key=%s priority=%s est_min=%s", issue_key, priority.value, task.estimated_minutes)
@@ -90,16 +97,15 @@ class TaskService:
 
     def get_task(self, task_id: str) -> Task:
         """Возвращает задачу по ID."""
-        task = self._tasks.get(task_id)
+        clean_id = require_non_empty_string(task_id, "ID задачи", min_len=1, max_len=64)
+        task = self._tasks.get(clean_id)
         if not task:
-            raise ValidationError(f"Задача с идентификатором '{task_id}' не найдена.")
+            raise NotFoundError(f"Задача с идентификатором '{clean_id}' не найдена.")
         return task
 
     def find_task(self, identifier: str) -> Task:
         """Находит задачу по внутреннему ID (task_101) или по ключу (TP-101)."""
-        if not isinstance(identifier, str) or not identifier.strip():
-            raise ValidationError("Идентификатор или ключ задачи не может быть пустым.")
-        clean_id = identifier.strip()
+        clean_id = require_non_empty_string(identifier, "ID или ключ задачи", min_len=1, max_len=64)
         if clean_id in self._tasks:
             return self._tasks[clean_id]
         upper_key = clean_id.upper()
@@ -107,7 +113,7 @@ class TaskService:
             if task.issue_key.upper() == upper_key:
                 return task
         logger.warning("Task lookup failed: identifier='%s'", clean_id)
-        raise ValidationError(f"Задача '{identifier}' не найдена.")
+        raise NotFoundError(f"Задача '{clean_id}' не найдена.")
 
     def list_tasks(self) -> List[Task]:
         """Возвращает список всех задач в системе."""
@@ -116,7 +122,7 @@ class TaskService:
     def save_task(self, task: Task) -> None:
         """Сохраняет обновленный иммутабельный экземпляр задачи в хранилище."""
         if task.id not in self._tasks:
-            raise ValidationError(f"Невозможно сохранить несуществующую задачу '{task.id}'.")
+            raise NotFoundError(f"Невозможно сохранить несуществующую задачу '{task.id}'.")
         self._tasks[task.id] = task
 
     def get_tasks_by_status(self, status: TaskStatus) -> List[Task]:

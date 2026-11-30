@@ -6,10 +6,22 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional, Set
 import secrets
+
 from src.domain.contracts import User, UserRole
-from src.domain.exceptions import AuthenticationError, PermissionDeniedError, ValidationError
+from src.domain.exceptions import (
+    AuthenticationError,
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
+from src.domain.validators import (
+    require_non_empty_string,
+    validate_email_address,
+    validate_password_strength,
+)
 from src.infrastructure.logger import get_logger
-from .security import hash_password, verify_password, validate_email_format
+from .security import hash_password, verify_password
 
 
 logger = get_logger("auth")
@@ -40,7 +52,6 @@ class AuthService:
     """Сервис управления пользователями и сессиями аутентификации."""
 
     def __init__(self) -> None:
-        # Хранилище учетных записей в памяти (иммутабельный доступ)
         self._users: Dict[str, UserCredentials] = {}
         self._sessions: Dict[str, AuthSession] = {}
 
@@ -55,23 +66,15 @@ class AuthService:
             role=creds.role,
         )
 
-    def _validate_registration(self, clean_username: str, clean_email: str) -> None:
-        """Проверяет корректность и уникальность логина и email при регистрации."""
-        if len(clean_username) < 3:
-            logger.warning("Registration rejected: username too short")
-            raise ValidationError("Имя пользователя должно содержать не менее 3 символов.")
-
-        if not validate_email_format(clean_email):
-            logger.warning("Registration rejected: invalid email format (%s)", clean_email)
-            raise ValidationError(f"Некорректный адрес электронной почты: {clean_email}")
-
+    def _ensure_unique_user(self, clean_username: str, clean_email: str) -> None:
+        """Проверяет отсутствие конфликта уникальности логина и email."""
         if clean_username in self._users:
-            logger.warning("Registration rejected: duplicate username '%s'", clean_username)
-            raise ValidationError(f"Пользователь с именем '{clean_username}' уже существует.")
+            logger.warning("Registration conflict: duplicate username '%s'", clean_username)
+            raise ConflictError(f"Пользователь с именем '{clean_username}' уже существует.")
 
         if any(creds.email == clean_email for creds in self._users.values()):
-            logger.warning("Registration rejected: duplicate email '%s'", clean_email)
-            raise ValidationError(f"Пользователь с email '{clean_email}' уже существует.")
+            logger.warning("Registration conflict: duplicate email '%s'", clean_email)
+            raise ConflictError(f"Пользователь с email '{clean_email}' уже существует.")
 
     def register_user(
         self,
@@ -82,19 +85,19 @@ class AuthService:
         role: UserRole = UserRole.DEVELOPER,
         iterations: int = 100000,
     ) -> User:
-        """Регистрирует нового пользователя с нормализацией полей и хэшированием пароля."""
-        clean_username = username.strip() if isinstance(username, str) else ""
-        clean_email = email.strip().lower() if isinstance(email, str) else ""
-        self._validate_registration(clean_username, clean_email)
+        """Регистрирует нового пользователя с валидацией, нормализацией и хэшированием."""
+        clean_id = require_non_empty_string(user_id, "ID пользователя", min_len=2, max_len=64)
+        clean_username = require_non_empty_string(username, "Имя пользователя", min_len=3, max_len=50)
+        clean_email = validate_email_address(email)
+        valid_password = validate_password_strength(password, min_len=6, max_len=128)
+        if not isinstance(role, UserRole):
+            raise ValidationError("Некорректная роль пользователя.")
 
-        try:
-            pwd_hash, salt = hash_password(password, iterations=iterations)
-        except ValueError as err:
-            logger.warning("Registration rejected for '%s': invalid password policy", clean_username)
-            raise ValidationError(str(err)) from err
+        self._ensure_unique_user(clean_username, clean_email)
+        pwd_hash, salt = hash_password(valid_password, iterations=iterations)
 
         creds = UserCredentials(
-            id=user_id,
+            id=clean_id,
             username=clean_username,
             email=clean_email,
             password_hash=pwd_hash,
@@ -103,34 +106,33 @@ class AuthService:
             iterations=iterations,
         )
         self._users[clean_username] = creds
-        logger.info("User registered: id=%s username=%s role=%s", user_id, clean_username, role.value)
+        logger.info("User registered: id=%s username=%s role=%s", clean_id, clean_username, role.value)
         return self._to_user(creds)
 
     def authenticate(self, username: str, password: str, expiry_minutes: int = 1440) -> AuthSession:
         """Проверяет учетные данные и генерирует сессионный токен."""
-        clean_username = username.strip() if isinstance(username, str) else ""
+        clean_username = require_non_empty_string(username, "Логин", min_len=1, max_len=50)
+        if not isinstance(password, str) or not password.strip():
+            raise ValidationError("Пароль не может быть пустым.")
+
         creds = self._users.get(clean_username)
         if not creds:
             logger.warning("Authentication failed: unknown user '%s'", clean_username)
             raise AuthenticationError("Пользователь с указанным логином не найден.")
 
-        if not isinstance(password, str) or not password or not verify_password(
-            password, creds.password_hash, creds.salt, iterations=creds.iterations
-        ):
+        if not verify_password(password, creds.password_hash, creds.salt, iterations=creds.iterations):
             logger.warning("Authentication failed: wrong password for '%s'", clean_username)
             raise AuthenticationError("Неверный пароль пользователя.")
 
         token = secrets.token_hex(24)
         now = datetime.now(timezone.utc)
-        expires_at = now + timedelta(minutes=expiry_minutes)
-
         session = AuthSession(
             token=token,
             user_id=creds.id,
             username=creds.username,
             role=creds.role,
             created_at=now.isoformat(),
-            expires_at=expires_at,
+            expires_at=now + timedelta(minutes=expiry_minutes),
         )
         self._sessions[token] = session
         logger.info("User authenticated: username=%s role=%s", creds.username, creds.role.value)
@@ -139,6 +141,8 @@ class AuthService:
 
     def is_session_valid(self, token: str) -> bool:
         """Проверяет существование и актуальность срока действия токена сессии."""
+        if not isinstance(token, str) or not token:
+            return False
         session = self._sessions.get(token)
         if not session:
             return False
@@ -146,18 +150,18 @@ class AuthService:
 
     def get_user(self, user_id: str) -> User:
         """Возвращает иммутабельный объект пользователя по user_id."""
+        clean_id = require_non_empty_string(user_id, "ID пользователя", min_len=1, max_len=64)
         for creds in self._users.values():
-            if creds.id == user_id:
+            if creds.id == clean_id:
                 return self._to_user(creds)
-        raise ValidationError(f"Пользователь с идентификатором '{user_id}' не найден.")
+        raise NotFoundError(f"Пользователь с идентификатором '{clean_id}' не найден.")
 
     def get_user_by_username(self, username: str) -> Optional[User]:
         """Возвращает иммутабельный объект пользователя по логину."""
-        clean_username = username.strip() if isinstance(username, str) else ""
-        creds = self._users.get(clean_username)
-        if not creds:
+        if not isinstance(username, str) or not username.strip():
             return None
-        return self._to_user(creds)
+        creds = self._users.get(username.strip())
+        return self._to_user(creds) if creds else None
 
     def verify_role_access(self, role: UserRole, allowed_roles: Set[UserRole]) -> None:
         """Проверяет соответствие роли запрашиваемому уровню доступа."""

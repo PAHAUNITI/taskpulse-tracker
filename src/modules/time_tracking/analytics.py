@@ -2,19 +2,13 @@
 Аналитические утилиты для расчета трудозатрат и метрик прогресса.
 """
 
-import math
 from typing import Any, Dict, List
 from src.domain.contracts import Task, TaskStatus, Worklog
-from src.domain.exceptions import ValidationError
+from src.domain.validators import validate_number_range
 
 
 def calculate_task_progress(spent_minutes: int, estimated_minutes: int) -> float:
-    """
-    Рассчитывает процент выработки задачи.
-
-    Returns:
-        Процент выполнения от 0.0 до 100.0 (с округлением до 1 знака).
-    """
+    """Рассчитывает процент выработки задачи от 0.0 до 100.0."""
     if estimated_minutes <= 0:
         return 0.0
     progress = (spent_minutes / estimated_minutes) * 100.0
@@ -27,26 +21,12 @@ def calculate_user_total_hours(worklogs: List[Worklog], user_id: str) -> float:
     return round(total_minutes / 60.0, 2)
 
 
-def _validate_capacity(capacity_hours: float) -> float:
-    """Проверяет корректность и неотрицательность доступной емкости спринта."""
-    if (
-        isinstance(capacity_hours, bool)
-        or not isinstance(capacity_hours, (int, float))
-        or not math.isfinite(capacity_hours)
-        or capacity_hours < 0
-    ):
-        raise ValidationError("Емкость команды в спринте должна быть неотрицательным конечным числом.")
-    return round(float(capacity_hours), 2)
-
-
 def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[str, Any]:
-    """
-    Рассчитывает сводные аналитические метрики спринта и данные Burndown.
-
-    Returns:
-        Словарь со сводными метриками спринта.
-    """
-    safe_capacity = _validate_capacity(capacity_hours)
+    """Рассчитывает сводные аналитические метрики спринта и данные Burndown."""
+    safe_capacity = round(
+        float(validate_number_range(capacity_hours, "Емкость команды", min_value=0.0, max_value=10000.0)),
+        2,
+    )
     total_estimated_min = sum(t.estimated_minutes for t in tasks)
     total_spent_min = sum(t.spent_minutes for t in tasks)
     total_remaining_min = sum(t.remaining_minutes for t in tasks)

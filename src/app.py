@@ -17,8 +17,8 @@ from src.domain.contracts import (
     UserRole,
     Worklog,
 )
-from src.domain.exceptions import PermissionDeniedError, ValidationError
-from src.infrastructure.logger import configure_logging, get_logger
+from src.domain.exceptions import NotFoundError, PermissionDeniedError, ValidationError
+from src.infrastructure.logger import close_logging, configure_logging, get_logger
 from src.modules.auth import AuthService, AuthSession
 from src.modules.tasks import TaskService
 from src.modules.time_tracking import TimeTrackingService, calculate_sprint_burndown
@@ -114,9 +114,12 @@ class TaskPulseApp:
         self._current_user = None
 
     def shutdown(self) -> None:
-        """Корректно завершает сеанс работы ядра приложения."""
-        self.logout()
-        logger.info("Application shutdown completed")
+        """Корректно завершает сеанс работы ядра и освобождает ресурсы."""
+        try:
+            self.logout()
+            logger.info("Application shutdown completed")
+        finally:
+            close_logging()
 
     def _require_auth(self) -> User:
         """Проверяет наличие и актуальность активной сессии пользователя."""
@@ -163,10 +166,11 @@ class TaskPulseApp:
         if assignee_id is not None:
             try:
                 self.auth_service.get_user(assignee_id)
-            except ValidationError as err:
+            except (NotFoundError, ValidationError) as err:
                 logger.warning("Cannot assign task=%s: unknown assignee_id='%s'", task_id, assignee_id)
-                raise ValidationError(
-                    f"Невозможно назначить задачу: пользователь '{assignee_id}' не зарегистрирован."
+                raise NotFoundError(
+                    f"Невозможно назначить задачу: пользователь '{assignee_id}' не зарегистрирован.",
+                    details={"task_id": task_id, "assignee_id": assignee_id},
                 ) from err
         return self.task_service.assign_task(task_id, assignee_id, user.role)
 

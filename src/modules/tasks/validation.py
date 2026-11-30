@@ -2,30 +2,31 @@
 Валидаторы входных данных для сущности Task.
 """
 
-import math
+from typing import Any
 from src.domain.exceptions import ValidationError
+from src.domain.validators import (
+    require_non_empty_string,
+    validate_number_range,
+    validate_optional_text,
+)
 
 
-def validate_task_input(title: str, estimated_hours: float) -> None:
-    """Проверяет корректность названия и оценки трудоемкости задачи."""
-    if not isinstance(title, str) or len(title.strip()) < 3:
-        raise ValidationError("Название задачи должно содержать минимум 3 символа.")
+def validate_task_input(title: Any, estimated_hours: Any, description: Any = "") -> tuple[str, float, str]:
+    """
+    Проверяет корректность названия, оценки трудоемкости и описания задачи.
 
-    if len(title.strip()) > 200:
-        raise ValidationError("Название задачи не должно превышать 200 символов.")
-
-    if (
-        isinstance(estimated_hours, bool)
-        or not isinstance(estimated_hours, (int, float))
-        or not math.isfinite(estimated_hours)
-    ):
-        raise ValidationError("Оценка трудоемкости должна быть конечным числом.")
-
-    if estimated_hours <= 0:
-        raise ValidationError("Оценка трудоемкости задачи должна быть строго больше нуля.")
-
-    if round(estimated_hours * 60) < 1:
+    Returns:
+        Кортеж очищенных значений (clean_title, valid_hours, clean_description).
+    """
+    clean_title = require_non_empty_string(title, "Название задачи", min_len=3, max_len=200)
+    valid_hours = validate_number_range(
+        estimated_hours,
+        "Оценка трудоемкости",
+        min_value=0.02,
+        max_value=1000.0,
+        strictly_positive=True,
+    )
+    if round(valid_hours * 60) < 1:
         raise ValidationError("Минимальная оценка трудоемкости составляет 1 минуту.")
-
-    if estimated_hours > 1000:
-        raise ValidationError("Слишком большая оценка трудоемкости (максимум 1000 часов).")
+    clean_description = validate_optional_text(description, "Описание задачи", max_len=2000)
+    return clean_title, float(valid_hours), clean_description
