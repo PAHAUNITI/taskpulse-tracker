@@ -20,17 +20,14 @@ class TimeTrackingService:
         self._task_service = task_service
         self._worklogs: Dict[str, Worklog] = {}
 
-    def log_work(
-        self,
+    @staticmethod
+    def _validate_worklog_input(
         task_id: str,
         duration_minutes: int,
         user_id: str,
-        comment: str,
-        actor_role: UserRole
-    ) -> Worklog:
-        """
-        Регистрирует затраченное рабочее время и обновляет счетчики задачи.
-        """
+        actor_role: UserRole,
+    ) -> None:
+        """Проверяет права доступа и корректность длительности списания времени."""
         if actor_role == UserRole.OBSERVER:
             logger.warning("Worklog denied for OBSERVER user_id=%s", user_id)
             raise PermissionDeniedError("Наблюдатель не имеет прав на списание рабочего времени.")
@@ -43,23 +40,31 @@ class TimeTrackingService:
             logger.warning("Non-positive duration (%s) rejected on task=%s", duration_minutes, task_id)
             raise ValidationError("Длительность списания должна быть строго больше 0 минут.")
 
-        if duration_minutes > 1440:  # максимум 24 часа за одно списание
+        if duration_minutes > 1440:
             logger.warning("Excessive duration (%s min) rejected on task=%s", duration_minutes, task_id)
             raise ValidationError("Нельзя списать более 24 часов за одну запись.")
 
-        # Получаем задачу по ID или ключу и пересчитываем агрегаты
+    def log_work(
+        self,
+        task_id: str,
+        duration_minutes: int,
+        user_id: str,
+        comment: str,
+        actor_role: UserRole,
+    ) -> Worklog:
+        """Регистрирует затраченное рабочее время и обновляет счетчики задачи."""
+        self._validate_worklog_input(task_id, duration_minutes, user_id, actor_role)
         task = self._task_service.find_task(task_id)
         worklog_id = f"wl_{uuid.uuid4().hex[:8]}"
+        safe_comment = comment.strip() if isinstance(comment, str) and comment.strip() else "Без комментария"
 
         updated_task, worklog = log_work_time(
             task=task,
             duration_minutes=duration_minutes,
             user_id=user_id,
-            comment=comment.strip() if isinstance(comment, str) and comment.strip() else "Без комментария",
+            comment=safe_comment,
             worklog_id=worklog_id,
         )
-
-        # Сохраняем обновленную задачу через публичный API TaskService
         self._task_service.save_task(updated_task)
         self._worklogs[worklog_id] = worklog
         logger.info(
@@ -69,7 +74,6 @@ class TimeTrackingService:
             duration_minutes,
             user_id,
         )
-
         return worklog
 
     def get_worklogs_by_task(self, task_id: str) -> List[Worklog]:

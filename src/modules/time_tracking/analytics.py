@@ -27,20 +27,8 @@ def calculate_user_total_hours(worklogs: List[Worklog], user_id: str) -> float:
     return round(total_minutes / 60.0, 2)
 
 
-def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[str, Any]:
-    """
-    Рассчитывает сводные аналитические метрики спринта и данные Burndown.
-
-    Args:
-        tasks: Список задач спринта.
-        capacity_hours: Доступная суммарная емкость команды в часах (>= 0).
-
-    Returns:
-        Словарь со сводными метриками спринта.
-
-    Raises:
-        ValidationError: При некорректной или отрицательной емкости команды.
-    """
+def _validate_capacity(capacity_hours: float) -> float:
+    """Проверяет корректность и неотрицательность доступной емкости спринта."""
     if (
         isinstance(capacity_hours, bool)
         or not isinstance(capacity_hours, (int, float))
@@ -48,34 +36,35 @@ def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[
         or capacity_hours < 0
     ):
         raise ValidationError("Емкость команды в спринте должна быть неотрицательным конечным числом.")
+    return round(float(capacity_hours), 2)
 
+
+def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[str, Any]:
+    """
+    Рассчитывает сводные аналитические метрики спринта и данные Burndown.
+
+    Returns:
+        Словарь со сводными метриками спринта.
+    """
+    safe_capacity = _validate_capacity(capacity_hours)
     total_estimated_min = sum(t.estimated_minutes for t in tasks)
     total_spent_min = sum(t.spent_minutes for t in tasks)
     total_remaining_min = sum(t.remaining_minutes for t in tasks)
-    completed_estimated_min = sum(
-        t.estimated_minutes for t in tasks if t.status == TaskStatus.DONE
-    )
-
-    planned_hours = round(total_estimated_min / 60.0, 2)
-    spent_hours = round(total_spent_min / 60.0, 2)
-    remaining_hours = round(total_remaining_min / 60.0, 2)
-
-    completed_count = sum(1 for t in tasks if t.status == TaskStatus.DONE)
-    total_count = len(tasks)
+    completed_est_min = sum(t.estimated_minutes for t in tasks if t.status == TaskStatus.DONE)
 
     completion_rate = 0.0
     effort_rate = 0.0
     if total_estimated_min > 0:
-        completion_rate = round((completed_estimated_min / total_estimated_min) * 100.0, 1)
+        completion_rate = round((completed_est_min / total_estimated_min) * 100.0, 1)
         effort_rate = round(min(100.0, (total_spent_min / total_estimated_min) * 100.0), 1)
 
     return {
-        "planned_hours": planned_hours,
-        "spent_hours": spent_hours,
-        "remaining_hours": remaining_hours,
-        "capacity_hours": round(float(capacity_hours), 2),
-        "completed_tasks": completed_count,
-        "total_tasks": total_count,
+        "planned_hours": round(total_estimated_min / 60.0, 2),
+        "spent_hours": round(total_spent_min / 60.0, 2),
+        "remaining_hours": round(total_remaining_min / 60.0, 2),
+        "capacity_hours": safe_capacity,
+        "completed_tasks": sum(1 for t in tasks if t.status == TaskStatus.DONE),
+        "total_tasks": len(tasks),
         "completion_rate": completion_rate,
         "effort_rate": effort_rate,
     }

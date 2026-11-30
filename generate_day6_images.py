@@ -281,11 +281,11 @@ def generate_before_after_screenshots() -> None:
     ]
     after_bug34 = [
         "--- analytics.py ---",
-        "+45:     if isinstance(capacity_hours, bool) or not math.isfinite(capacity_hours) or capacity_hours < 0:",
-        "+50:         raise ValidationError(\"Емкость команды в спринте должна быть неотрицательным числом.\")",
-        "+56:     completed_estimated_min = sum(t.estimated_minutes for t in tasks if t.status == TaskStatus.DONE)",
-        "+69:     completion_rate = round((completed_estimated_min / total_estimated_min) * 100.0, 1)",
-        "+70:     effort_rate = round(min(100.0, (total_spent_min / total_estimated_min) * 100.0), 1)",
+        "+30: def _validate_capacity(capacity_hours: float) -> float:",
+        "+38:     raise ValidationError(\"Емкость команды в спринте должна быть неотрицательным числом.\")",
+        "+52:     completed_est_min = sum(t.estimated_minutes for t in tasks if t.status == TaskStatus.DONE)",
+        "+57:     completion_rate = round((completed_est_min / total_estimated_min) * 100.0, 1)",
+        "+58:     effort_rate = round(min(100.0, (total_spent_min / total_estimated_min) * 100.0), 1)",
         "--- app.py ---",
         "+163:    if assignee_id is not None:",
         "+165:        self.auth_service.get_user(assignee_id)  # интеграционная проверка с AuthService",
