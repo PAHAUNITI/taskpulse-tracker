@@ -10,7 +10,7 @@ from typing import Any, Union
 from .exceptions import ValidationError
 
 
-EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._%+-]*@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
 
 
 def require_non_empty_string(
@@ -87,7 +87,12 @@ def validate_number_range(
 def validate_email_address(email: Any) -> str:
     """Проверяет формат электронной почты и приводит ее к нижнему регистру."""
     cleaned = require_non_empty_string(email, "Email", min_len=5, max_len=120).lower()
-    if not EMAIL_REGEX.match(cleaned):
+    if not EMAIL_REGEX.match(cleaned) or ".." in cleaned:
+        raise ValidationError(f"Некорректный адрес электронной почты: {cleaned}")
+    local_part, domain_part = cleaned.split("@", 1)
+    if local_part.endswith((".", "-")) or any(
+        not lbl or lbl.startswith("-") or lbl.endswith("-") for lbl in domain_part.split(".")
+    ):
         raise ValidationError(f"Некорректный адрес электронной почты: {cleaned}")
     return cleaned
 

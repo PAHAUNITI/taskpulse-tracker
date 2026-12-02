@@ -6,10 +6,10 @@
 > **Руководитель практики:** Роман Владимирович  
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Day 8 Complete](https://img.shields.io/badge/Status-Day%208%20Test%20Strategy%20%26%20Cases-success.svg)](#)
+[![Status: Day 9 Complete](https://img.shields.io/badge/Status-Day%209%20Manual%20Testing%20%26%20Fixes-success.svg)](#)
 [![Architecture: Facade + DI](https://img.shields.io/badge/Architecture-Facade%20%2B%20DI%20Container-blueviolet.svg)](#)
 [![Coding Standards: ECC](https://img.shields.io/badge/Standard-CODING__STANDARDS.md-orange.svg)](docs/CODING_STANDARDS.md)
-[![Tests: 42 Passed (91%)](https://img.shields.io/badge/Tests-42%20Passed%20(91%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
+[![Tests: 46 Passed (90%)](https://img.shields.io/badge/Tests-46%20Passed%20(90%25%20Total%20%7C%20100%25%20Facade)-brightgreen.svg)](#)
 
 ---
 
@@ -80,7 +80,7 @@ python -m src.main --interactive
 ```bash
 $env:PYTHONPATH="."; python -m pytest -v --cov=src --cov-report=term-missing
 ```
-*Результат:* **42 passed, 91% суммарное покрытие (ядро фасада `src/app.py` — 100%, исключения — 100%, валидаторы — 94%)**.
+*Результат:* **46 passed, 90% суммарное покрытие (ядро фасада `src/app.py` — 100%, исключения — 100%, валидаторы — 94%)**.
 
 ---
 
@@ -94,12 +94,15 @@ taskpulse-tracker/
 ├── docs/                                  # Проектная документация и отчеты
 │   ├── CODING_STANDARDS.md                # Официальный стандарт кодирования проекта
 │   ├── requirements/                      # Спецификация требований (functional.md, non-functional.md)
-│   ├── testing/                           # Документация тестирования Дня 8 (Strategy, Scenarios, Cases, RTM)
+│   ├── testing/                           # Документация и результаты тестирования (Дни 8–9)
 │   │   ├── TEST_STRATEGY.md               # Стратегия тестирования (реальный скоуп CLI/ядра и исключения)
 │   │   ├── TEST_SCENARIOS.md              # 16 тестовых сценариев (TS-01..TS-16)
 │   │   ├── TEST_CASES.md                  # 20 воспроизводимых тест-кейсов (TC-01..TC-20)
 │   │   ├── TEST_DESIGN.md                 # Методы тест-дизайна (EP, BVA, Decision Table, State Transition)
-│   │   └── TRACEABILITY_MATRIX.md         # Матрица трассируемости FR-01..FR-12 и расчёт покрытия (75.0%)
+│   │   ├── TRACEABILITY_MATRIX.md         # Матрица трассируемости FR-01..FR-12 и расчёт покрытия (75.0%)
+│   │   ├── TEST_EXECUTION_REPORT.md       # Протокол ручного прогона Дня 9 (20 TC + 10 NEG, ретест)
+│   │   ├── BUG_REPORTS.md                 # Баг-репорты и классификация дефектов (BUG-005..BUG-009)
+│   │   └── screenshots/                   # Скриншоты запуска, выполнения TC, багов до/после и ретеста
 │   ├── diagrams/                          # Диаграммы UML, DFD/IDEF0 и скриншоты тестов/документации
 │   └── reports/                           # Официальные отчеты по дням практики (.docx)
 │       ├── day-1-report.docx              # Отчет за День 1
@@ -109,7 +112,8 @@ taskpulse-tracker/
 │       ├── day-5-report.docx              # Отчет за День 5 (Интеграция)
 │       ├── day-6-report.docx              # Отчет за День 6 (Отладка и логирование)
 │       ├── day-7-report.docx              # Отчет за День 7 (Исключения и валидация)
-│       └── day-8-report.docx              # Официальный отчет за День 8 (Стратегия и тест-кейсы)
+│       ├── day-8-report.docx              # Официальный отчет за День 8 (Стратегия и тест-кейсы)
+│       └── day-9-report.docx              # Официальный отчет за День 9 (Ручное тестирование и фиксы)
 ├── src/                                   # Исходный код программного комплекса
 │   ├── app.py                             # Фасад приложения и DI (TaskPulseApp)
 │   ├── main.py                            # Единая точка запуска (глобальный try/except/finally)
@@ -125,12 +129,13 @@ taskpulse-tracker/
 │       ├── contracts.py                   # Frozen dataclass сущности и чистые функции
 │       ├── exceptions.py                  # Иерархия DomainError (9 пользовательских классов)
 │       └── validators.py                  # Централизованные валидаторы типов, длин, форматов и границ
-├── tests/                                 # Автоматические тесты (42 теста, 91% coverage)
+├── tests/                                 # Автоматические тесты (46 тестов, 90% coverage)
 │   ├── test_domain_contracts.py           # 9 тестов доменных контрактов
 │   ├── test_modules_day4.py               # 9 тестов изолированных модулей
 │   ├── test_integration_day5.py           # 8 тестов сквозной интеграции и CLI
 │   ├── test_debugging_and_logging_day6.py # 7 тестов отладки багов и системы логирования
-│   └── test_exceptions_and_validation_day7.py # 9 тестов исключений и граничной валидации
+│   ├── test_exceptions_and_validation_day7.py # 9 тестов исключений и граничной валидации
+│   └── test_manual_fixes_day9.py          # 4 регрессионных теста исправлений Дня 9 (BUG-005..008)
 ├── .gitignore                             # Настройки исключений Git (включая *.log)
 ├── docker-compose.yml                     # Сценарий оркестрации контейнеров
 └── README.md                              # Главный файл документации репозитория
@@ -148,6 +153,7 @@ taskpulse-tracker/
 - [x] **День 6:** Отладка через `pdb` (4 точки останова), устранение выявленных ошибок (`BUG-001`..`BUG-004`), внедрение системы логирования `application.log` с маскировкой секретов и повторное тестирование (33 теста, 90% coverage).
 - [x] **День 7:** Иерархия пользовательских исключений (`DomainError` -> 8 классов, безопасные `user_message`), централизованная валидация (`validators.py`), блоки `try/except/finally` во всех модулях, обновление UML-диаграмм и тестирование 8+ сценариев исключений (42 теста, 91% coverage).
 - [x] **День 8:** Стратегия тестирования (`TEST_STRATEGY.md`), 16 тестовых сценариев (`TEST_SCENARIOS.md`), 20 воспроизводимых тест-кейсов (`TEST_CASES.md`), применение 4 методов тест-дизайна (`TEST_DESIGN.md`), матрица трассируемости и честный расчёт покрытия функциональных требований — 75.0% (`9/12` FR) в `TRACEABILITY_MATRIX.md`, подготовка тестовой среды к Дню 9.
+- [x] **День 9:** Ручное тестирование 20 тест-кейсов и 10 негативных проверок (`TEST_EXECUTION_REPORT.md`), оформление 5 реальных баг-репортов (`BUG_REPORTS.md`), исправление 4 приоритетных дефектов (`BUG-005`..`BUG-008`) в ветке `fix/manual-testing`, повторное тестирование и регрессия (`46 passed`, `90%` coverage).
 
 ---
 
