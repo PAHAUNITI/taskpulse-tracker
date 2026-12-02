@@ -196,7 +196,8 @@ def _cli_create_ticket(app: TaskPulseApp) -> None:
     """Запрашивает параметры и создает новую задачу."""
     title = input("Название задачи: ").strip()
     desc = input("Описание: ").strip()
-    hours = float(input("Оценка трудоемкости (часов): ").strip() or "2.0")
+    raw_hours = (input("Оценка трудоемкости (часов): ").strip() or "2.0").replace(",", ".")
+    hours = float(raw_hours)
     task = app.create_ticket("prj_main", title, desc, estimated_hours=hours)
     print(f"[+] Задача создана: [{task.issue_key}] {task.title}")
 
@@ -210,7 +211,14 @@ def _cli_move_ticket(app: TaskPulseApp) -> None:
     if not target_status:
         print("[!] Некорректный номер статуса.")
         return
+    try:
+        prev_status = app.task_service.find_task(identifier).status
+    except DomainError:
+        prev_status = None
     updated = app.move_ticket(identifier, target_status)
+    if prev_status == updated.status:
+        print(f"[i] Задача [{updated.issue_key}] уже находится в статусе {updated.status.value}.")
+        return
     print(f"[+] Статус задачи [{updated.issue_key}] обновлен: {updated.status.value}")
 
 
@@ -248,6 +256,8 @@ def _execute_cli_action(
     try:
         logger.debug("Executing CLI command '%s'", choice)
         handler(app)
+    except (EOFError, KeyboardInterrupt):
+        raise
     except DomainError as err:
         logger.error("CLI domain error [%s]: %s", err.error_code, err.message)
         print(f"[ОШИБКА {err.error_code}]: {err.user_message}")
@@ -291,6 +301,9 @@ def run_interactive_cli() -> None:
                 print("[!] Неизвестная команда.")
                 continue
             _execute_cli_action(handler, choice, app)
+    except (EOFError, KeyboardInterrupt):
+        logger.info("Interactive CLI session ended by EOF or user interrupt")
+        print("\nЗавершение работы TaskPulse. До свидания!")
     finally:
         app.shutdown()
 
@@ -307,6 +320,10 @@ def main() -> int:
             run_interactive_cli()
         else:
             run_e2e_integration_demo()
+        return 0
+    except (KeyboardInterrupt, EOFError):
+        logger.info("Application interrupted gracefully by user")
+        print("\nЗавершение работы TaskPulse. До свидания!")
         return 0
     except DomainError as err:
         logger.error("Application stopped with DomainError [%s]: %s", err.error_code, err.message)
