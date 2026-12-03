@@ -1,0 +1,24 @@
+[project]
+name = "taskpulse-tracker"
+version = "1.0.0"
+description = "Lightweight Issue Tracker & Kanban Platform (TaskPulse)"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+omit = [
+    "*/__pycache__/*",
+    "tests/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+precision = 1
