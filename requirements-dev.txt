@@ -1,0 +1,5 @@
+# Зависимости для локального и CI-тестирования (TaskPulse v1.0.0)
+pytest>=9.0.0
+pytest-cov>=7.0.0
+python-docx>=1.2.0
+pillow>=12.0.0
