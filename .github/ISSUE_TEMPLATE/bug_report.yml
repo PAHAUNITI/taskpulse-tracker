@@ -1,0 +1,46 @@
+name: Bug Report (Сообщить об ошибке)
+description: Оформить отчёт об обнаруженном дефекте или регрессии в TaskPulse
+title: "[BUG]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за помощь в повышении качества **TaskPulse**! Заполните детали для быстрого воспроизведения.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Затронутый модуль
+      options:
+        - Auth & RBAC (src/modules/auth)
+        - Tasks & Kanban (src/modules/tasks)
+        - Time Tracking & Burndown (src/modules/time_tracking)
+        - CLI & Entrypoint (src/main.py / src/app.py)
+        - Domain & Validators (src/domain)
+        - Конфигурация / Инфраструктура
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Запустить `python -m src.main --interactive`
+        2. Выбрать пункт меню ...
+        3. Ввести ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Ожидаемый и фактический результат
+      placeholder: |
+        Ожидалось: ...
+        Фактически: ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Окружение (ОС, версия Python)
+      placeholder: "Windows 11 / Python 3.12"

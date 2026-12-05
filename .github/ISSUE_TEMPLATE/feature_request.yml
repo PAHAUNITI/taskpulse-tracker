@@ -1,0 +1,19 @@
+name: Feature Request (Предложить улучшение)
+description: Предложить новую функцию, UX-улучшение или метрику качества для TaskPulse
+title: "[FEAT]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую проблему или потребность решает предложение?
+      placeholder: Опишите сценарий использования или выявленное ограничение...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+      placeholder: Опишите ожидаемое поведение API или CLI...
+    validations:
+      required: true

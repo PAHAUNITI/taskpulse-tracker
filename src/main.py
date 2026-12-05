@@ -4,11 +4,19 @@
 """
 
 import argparse
-from typing import Callable, Dict, Tuple
+from typing import Callable, Dict, Optional, Tuple
 
 from config.settings import AppConfig, load_config
 from src.app import TaskPulseApp
-from src.domain.contracts import Task, TaskPriority, TaskStatus, TaskType, User, UserRole
+from src.domain.contracts import (
+    VALID_STATUS_TRANSITIONS,
+    Task,
+    TaskPriority,
+    TaskStatus,
+    TaskType,
+    User,
+    UserRole,
+)
 from src.domain.exceptions import DomainError
 from src.infrastructure.logger import close_logging, get_logger
 
@@ -200,32 +208,53 @@ def _cli_show_board(app: TaskPulseApp) -> None:
             )
 
 
+def _print_available_tasks(app: TaskPulseApp) -> None:
+    """Показывает список доступных задач с ключами и статусами для быстрого выбора."""
+    tasks = app.task_service.list_tasks()
+    if not tasks:
+        print("Доступные задачи: нет (создайте задачу через пункт 2).")
+        return
+    summary = ", ".join(f"{t.issue_key} [{t.status.value}]" for t in tasks)
+    print(f"Доступные задачи: {summary}")
+
+
+def _print_transition_hint(prev_status: Optional[TaskStatus]) -> None:
+    """Подсказывает текущий статус задачи и разрешенные целевые переходы."""
+    if prev_status is None:
+        return
+    allowed = sorted(s.value for s in VALID_STATUS_TRANSITIONS.get(prev_status, set()))
+    allowed_hint = ", ".join(allowed) if allowed else "нет (финальный статус)"
+    print(f"Текущий статус: {prev_status.value} | Допустимые переходы: {allowed_hint}")
+
+
 def _cli_create_ticket(app: TaskPulseApp) -> None:
     """Запрашивает параметры и создает новую задачу."""
     title = input("Название задачи: ").strip()
     desc = input("Описание: ").strip()
     raw_hours = (
-        input("Оценка трудоемкости (часов): ").strip()
+        input("Оценка трудоемкости (0.02-1000 ч, Enter=2.0): ").strip()
         or DEFAULT_ESTIMATED_HOURS_INPUT
     ).replace(",", ".")
     hours = float(raw_hours)
     task = app.create_ticket(DEFAULT_PROJECT_ID, title, desc, estimated_hours=hours)
-    print(f"[+] Задача создана: [{task.issue_key}] {task.title}")
+    print(f"[+] Задача создана: [{task.issue_key}] {task.title} (статус: {task.status.value})")
 
 
 def _cli_move_ticket(app: TaskPulseApp) -> None:
-    """Запрашивает новый статус и перемещает задачу."""
+    """Запрашивает новый статус и перемещает задачу с подсказкой допустимых переходов."""
+    _print_available_tasks(app)
     identifier = input("ID или ключ задачи (например, TP-101 или task_101): ").strip()
+    try:
+        prev_status: Optional[TaskStatus] = app.task_service.find_task(identifier).status
+    except DomainError:
+        prev_status = None
+    _print_transition_hint(prev_status)
     print("Статусы: 1.BACKLOG, 2.TODO, 3.IN_PROGRESS, 4.CODE_REVIEW, 5.DONE")
     code = input("Номер статуса: ").strip()
     target_status = STATUS_MENU.get(code)
     if not target_status:
         print("[!] Некорректный номер статуса.")
         return
-    try:
-        prev_status = app.task_service.find_task(identifier).status
-    except DomainError:
-        prev_status = None
     updated = app.move_ticket(identifier, target_status)
     if prev_status == updated.status:
         print(f"[i] Задача [{updated.issue_key}] уже находится в статусе {updated.status.value}.")
@@ -235,6 +264,7 @@ def _cli_move_ticket(app: TaskPulseApp) -> None:
 
 def _cli_log_time(app: TaskPulseApp) -> None:
     """Фиксирует затраченное время по задаче."""
+    _print_available_tasks(app)
     identifier = input("ID или ключ задачи (например, TP-101): ").strip()
     minutes = int(input("Длительность (минут): ").strip())
     comment = input("Комментарий: ").strip()

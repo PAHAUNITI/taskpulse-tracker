@@ -1,0 +1,692 @@
+{
+  "code": {
+    "prod_files_count": 20,
+    "test_files_count": 10,
+    "prod_totals": {
+      "physical_lines": 2084,
+      "blank_lines": 292,
+      "cloc": 193,
+      "loc": 1599
+    },
+    "test_totals": {
+      "physical_lines": 1449,
+      "blank_lines": 249,
+      "cloc": 166,
+      "loc": 1034
+    },
+    "functions_count": 84,
+    "functions_total_lines": 1319,
+    "l_avg": 15.7,
+    "v_avg": 2.31,
+    "cloc_ratio_pct": 12.07,
+    "per_file": [
+      {
+        "file": "src/__init__.py",
+        "physical_lines": 1,
+        "blank_lines": 0,
+        "cloc": 1,
+        "cloc_with_inline": 1,
+        "loc": 0,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "src/app.py",
+        "physical_lines": 225,
+        "blank_lines": 24,
+        "cloc": 23,
+        "cloc_with_inline": 23,
+        "loc": 178,
+        "functions": 16,
+        "max_mccabe": 3,
+        "max_func_len": 27
+      },
+      {
+        "file": "src/domain/__init__.py",
+        "physical_lines": 69,
+        "blank_lines": 1,
+        "cloc": 0,
+        "cloc_with_inline": 0,
+        "loc": 68,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "src/domain/contracts.py",
+        "physical_lines": 216,
+        "blank_lines": 39,
+        "cloc": 26,
+        "cloc_with_inline": 28,
+        "loc": 151,
+        "functions": 5,
+        "max_mccabe": 4,
+        "max_func_len": 34
+      },
+      {
+        "file": "src/domain/exceptions.py",
+        "physical_lines": 92,
+        "blank_lines": 32,
+        "cloc": 14,
+        "cloc_with_inline": 14,
+        "loc": 46,
+        "functions": 1,
+        "max_mccabe": 2,
+        "max_func_len": 13
+      },
+      {
+        "file": "src/domain/validators.py",
+        "physical_lines": 143,
+        "blank_lines": 18,
+        "cloc": 18,
+        "cloc_with_inline": 18,
+        "loc": 107,
+        "functions": 6,
+        "max_mccabe": 6,
+        "max_func_len": 30
+      },
+      {
+        "file": "src/infrastructure/__init__.py",
+        "physical_lines": 19,
+        "blank_lines": 2,
+        "cloc": 3,
+        "cloc_with_inline": 3,
+        "loc": 14,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "src/infrastructure/logger.py",
+        "physical_lines": 106,
+        "blank_lines": 21,
+        "cloc": 15,
+        "cloc_with_inline": 15,
+        "loc": 70,
+        "functions": 5,
+        "max_mccabe": 4,
+        "max_func_len": 44
+      },
+      {
+        "file": "src/main.py",
+        "physical_lines": 362,
+        "blank_lines": 48,
+        "cloc": 20,
+        "cloc_with_inline": 20,
+        "loc": 294,
+        "functions": 16,
+        "max_mccabe": 6,
+        "max_func_len": 47
+      },
+      {
+        "file": "src/modules/auth/__init__.py",
+        "physical_lines": 11,
+        "blank_lines": 1,
+        "cloc": 0,
+        "cloc_with_inline": 0,
+        "loc": 10,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "src/modules/auth/security.py",
+        "physical_lines": 68,
+        "blank_lines": 13,
+        "cloc": 15,
+        "cloc_with_inline": 15,
+        "loc": 40,
+        "functions": 3,
+        "max_mccabe": 3,
+        "max_func_len": 24
+      },
+      {
+        "file": "src/modules/auth/service.py",
+        "physical_lines": 216,
+        "blank_lines": 26,
+        "cloc": 12,
+        "cloc_with_inline": 12,
+        "loc": 178,
+        "functions": 9,
+        "max_mccabe": 4,
+        "max_func_len": 47
+      },
+      {
+        "file": "src/modules/tasks/__init__.py",
+        "physical_lines": 7,
+        "blank_lines": 1,
+        "cloc": 0,
+        "cloc_with_inline": 0,
+        "loc": 6,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "src/modules/tasks/service.py",
+        "physical_lines": 269,
+        "blank_lines": 27,
+        "cloc": 16,
+        "cloc_with_inline": 16,
+        "loc": 226,
+        "functions": 13,
+        "max_mccabe": 9,
+        "max_func_len": 61
+      },
+      {
+        "file": "src/modules/tasks/validation.py",
+        "physical_lines": 42,
+        "blank_lines": 6,
+        "cloc": 8,
+        "cloc_with_inline": 8,
+        "loc": 28,
+        "functions": 1,
+        "max_mccabe": 1,
+        "max_func_len": 23
+      },
+      {
+        "file": "src/modules/time_tracking/__init__.py",
+        "physical_lines": 13,
+        "blank_lines": 1,
+        "cloc": 0,
+        "cloc_with_inline": 0,
+        "loc": 12,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "src/modules/time_tracking/analytics.py",
+        "physical_lines": 55,
+        "blank_lines": 10,
+        "cloc": 6,
+        "cloc_with_inline": 6,
+        "loc": 39,
+        "functions": 3,
+        "max_mccabe": 4,
+        "max_func_len": 31
+      },
+      {
+        "file": "src/modules/time_tracking/service.py",
+        "physical_lines": 118,
+        "blank_lines": 15,
+        "cloc": 8,
+        "cloc_with_inline": 8,
+        "loc": 95,
+        "functions": 5,
+        "max_mccabe": 2,
+        "max_func_len": 39
+      },
+      {
+        "file": "src/server/api/routes.py",
+        "physical_lines": 2,
+        "blank_lines": 0,
+        "cloc": 2,
+        "cloc_with_inline": 2,
+        "loc": 0,
+        "functions": 0,
+        "max_mccabe": 0,
+        "max_func_len": 0
+      },
+      {
+        "file": "config/settings.py",
+        "physical_lines": 50,
+        "blank_lines": 7,
+        "cloc": 6,
+        "cloc_with_inline": 7,
+        "loc": 37,
+        "functions": 1,
+        "max_mccabe": 1,
+        "max_func_len": 18
+      }
+    ],
+    "top_complex_functions": [
+      {
+        "file": "src/modules/tasks/service.py",
+        "name": "TaskService.filter_tasks",
+        "lineno": 239,
+        "end_lineno": 262,
+        "length": 24,
+        "mccabe": 9,
+        "args": 5
+      },
+      {
+        "file": "src/main.py",
+        "name": "run_interactive_cli",
+        "lineno": 283,
+        "end_lineno": 329,
+        "length": 47,
+        "mccabe": 6,
+        "args": 0
+      },
+      {
+        "file": "src/domain/validators.py",
+        "name": "validate_number_range",
+        "lineno": 79,
+        "end_lineno": 108,
+        "length": 30,
+        "mccabe": 6,
+        "args": 6
+      },
+      {
+        "file": "src/main.py",
+        "name": "main",
+        "lineno": 332,
+        "end_lineno": 358,
+        "length": 27,
+        "mccabe": 5,
+        "args": 0
+      },
+      {
+        "file": "src/main.py",
+        "name": "_execute_cli_action",
+        "lineno": 261,
+        "end_lineno": 280,
+        "length": 20,
+        "mccabe": 5,
+        "args": 3
+      },
+      {
+        "file": "src/infrastructure/logger.py",
+        "name": "configure_logging",
+        "lineno": 55,
+        "end_lineno": 98,
+        "length": 44,
+        "mccabe": 4,
+        "args": 3
+      },
+      {
+        "file": "src/modules/auth/service.py",
+        "name": "AuthService.authenticate",
+        "lineno": 141,
+        "end_lineno": 180,
+        "length": 40,
+        "mccabe": 4,
+        "args": 4
+      },
+      {
+        "file": "src/modules/time_tracking/analytics.py",
+        "name": "calculate_sprint_burndown",
+        "lineno": 25,
+        "end_lineno": 55,
+        "length": 31,
+        "mccabe": 4,
+        "args": 2
+      },
+      {
+        "file": "src/domain/validators.py",
+        "name": "require_non_empty_string",
+        "lineno": 37,
+        "end_lineno": 64,
+        "length": 28,
+        "mccabe": 4,
+        "args": 4
+      },
+      {
+        "file": "src/main.py",
+        "name": "_cli_move_ticket",
+        "lineno": 216,
+        "end_lineno": 233,
+        "length": 18,
+        "mccabe": 4,
+        "args": 1
+      }
+    ],
+    "top_long_functions": [
+      {
+        "file": "src/modules/tasks/service.py",
+        "name": "TaskService.create_task",
+        "lineno": 80,
+        "end_lineno": 140,
+        "length": 61,
+        "mccabe": 3,
+        "args": 9
+      },
+      {
+        "file": "src/main.py",
+        "name": "run_interactive_cli",
+        "lineno": 283,
+        "end_lineno": 329,
+        "length": 47,
+        "mccabe": 6,
+        "args": 0
+      },
+      {
+        "file": "src/modules/auth/service.py",
+        "name": "AuthService.register_user",
+        "lineno": 93,
+        "end_lineno": 139,
+        "length": 47,
+        "mccabe": 2,
+        "args": 7
+      },
+      {
+        "file": "src/infrastructure/logger.py",
+        "name": "configure_logging",
+        "lineno": 55,
+        "end_lineno": 98,
+        "length": 44,
+        "mccabe": 4,
+        "args": 3
+      },
+      {
+        "file": "src/modules/auth/service.py",
+        "name": "AuthService.authenticate",
+        "lineno": 141,
+        "end_lineno": 180,
+        "length": 40,
+        "mccabe": 4,
+        "args": 4
+      },
+      {
+        "file": "src/modules/time_tracking/service.py",
+        "name": "TimeTrackingService.log_work",
+        "lineno": 72,
+        "end_lineno": 110,
+        "length": 39,
+        "mccabe": 2,
+        "args": 6
+      },
+      {
+        "file": "src/modules/tasks/service.py",
+        "name": "TaskService.move_task_status",
+        "lineno": 189,
+        "end_lineno": 225,
+        "length": 37,
+        "mccabe": 3,
+        "args": 4
+      },
+      {
+        "file": "src/modules/time_tracking/service.py",
+        "name": "TimeTrackingService._validate_worklog_input",
+        "lineno": 34,
+        "end_lineno": 70,
+        "length": 37,
+        "mccabe": 2,
+        "args": 5
+      },
+      {
+        "file": "src/domain/contracts.py",
+        "name": "create_task",
+        "lineno": 120,
+        "end_lineno": 153,
+        "length": 34,
+        "mccabe": 2,
+        "args": 11
+      },
+      {
+        "file": "src/main.py",
+        "name": "_run_scenario_3_tasks",
+        "lineno": 77,
+        "end_lineno": 108,
+        "length": 32,
+        "mccabe": 2,
+        "args": 1
+      }
+    ],
+    "coupling": [
+      {
+        "file": "src/__init__.py",
+        "internal_imports": 0,
+        "external_imports": 0
+      },
+      {
+        "file": "src/app.py",
+        "internal_imports": 7,
+        "external_imports": 3
+      },
+      {
+        "file": "src/domain/__init__.py",
+        "internal_imports": 3,
+        "external_imports": 0
+      },
+      {
+        "file": "src/domain/contracts.py",
+        "internal_imports": 0,
+        "external_imports": 4
+      },
+      {
+        "file": "src/domain/exceptions.py",
+        "internal_imports": 0,
+        "external_imports": 1
+      },
+      {
+        "file": "src/domain/validators.py",
+        "internal_imports": 1,
+        "external_imports": 3
+      },
+      {
+        "file": "src/infrastructure/__init__.py",
+        "internal_imports": 1,
+        "external_imports": 0
+      },
+      {
+        "file": "src/infrastructure/logger.py",
+        "internal_imports": 1,
+        "external_imports": 4
+      },
+      {
+        "file": "src/main.py",
+        "internal_imports": 5,
+        "external_imports": 2
+      },
+      {
+        "file": "src/modules/auth/__init__.py",
+        "internal_imports": 2,
+        "external_imports": 0
+      },
+      {
+        "file": "src/modules/auth/security.py",
+        "internal_imports": 2,
+        "external_imports": 4
+      },
+      {
+        "file": "src/modules/auth/service.py",
+        "internal_imports": 5,
+        "external_imports": 4
+      },
+      {
+        "file": "src/modules/tasks/__init__.py",
+        "internal_imports": 2,
+        "external_imports": 0
+      },
+      {
+        "file": "src/modules/tasks/service.py",
+        "internal_imports": 7,
+        "external_imports": 1
+      },
+      {
+        "file": "src/modules/tasks/validation.py",
+        "internal_imports": 1,
+        "external_imports": 1
+      },
+      {
+        "file": "src/modules/time_tracking/__init__.py",
+        "internal_imports": 2,
+        "external_imports": 0
+      },
+      {
+        "file": "src/modules/time_tracking/analytics.py",
+        "internal_imports": 2,
+        "external_imports": 1
+      },
+      {
+        "file": "src/modules/time_tracking/service.py",
+        "internal_imports": 5,
+        "external_imports": 2
+      },
+      {
+        "file": "src/server/api/routes.py",
+        "internal_imports": 0,
+        "external_imports": 0
+      },
+      {
+        "file": "config/settings.py",
+        "internal_imports": 0,
+        "external_imports": 2
+      }
+    ],
+    "duplication": {
+      "window_size": 5,
+      "duplicate_groups": 4,
+      "duplicated_lines_approx": 32,
+      "total_candidate_lines": 1568,
+      "duplication_percent": 2.04,
+      "groups": [
+        {
+          "hash": "eda7403a2ee29e64",
+          "count": 2,
+          "locations": [
+            [
+              "src/app.py",
+              209
+            ],
+            [
+              "src/modules/tasks/service.py",
+              240
+            ]
+          ],
+          "sample": "self,\nstatus: Optional[TaskStatus] = None,\npriority: Optional[TaskPriority] = None,\nassignee_id: Optional[str] = None,\nquery: Optional[str] = None,"
+        },
+        {
+          "hash": "f475f3533edbd188",
+          "count": 2,
+          "locations": [
+            [
+              "src/app.py",
+              210
+            ],
+            [
+              "src/modules/tasks/service.py",
+              241
+            ]
+          ],
+          "sample": "status: Optional[TaskStatus] = None,\npriority: Optional[TaskPriority] = None,\nassignee_id: Optional[str] = None,\nquery: Optional[str] = None,\n) -> List[Task]:"
+        },
+        {
+          "hash": "cd51e683aac9f699",
+          "count": 2,
+          "locations": [
+            [
+              "src/domain/__init__.py",
+              26
+            ],
+            [
+              "src/modules/tasks/service.py",
+              26
+            ]
+          ],
+          "sample": "ValidationError,\nWipLimitExceededError,\n)\nensure_not_observer,\nrequire_non_empty_string,"
+        },
+        {
+          "hash": "216599942f84c377",
+          "count": 2,
+          "locations": [
+            [
+              "src/modules/time_tracking/service.py",
+              35
+            ],
+            [
+              "src/modules/time_tracking/service.py",
+              74
+            ]
+          ],
+          "sample": "task_id: str,\nduration_minutes: int,\nuser_id: str,\ncomment: str,\nactor_role: UserRole,"
+        }
+      ]
+    },
+    "ruff_c901_output": "C901 `logout` is too complex (2 > 1)\n   --> src\\app.py:115:9\n    |\n113 |         return session\n114 |\n115 |     def logout(self) -> None:\n    |         ^^^^^^\n116 |         \"\"\"Завершает текущую пользовательскую сессию.\"\"\"\n117 |         if self._current_user:\n    |\n\nC901 `_require_auth` is too complex (3 > 1)\n   --> src\\app.py:130:9\n    |\n128 |             close_logging()\n129 |\n130 |     def _require_auth(self) -> User:\n    |         ^^^^^^^^^^^^^\n131 |         \"\"\"Проверяет наличие и актуальность активной сессии пользователя.\"\"\"\n132 |         if not self._current_user or not self._current_session:\n    |\n\nC901 `assign_ticket` is too complex (3 > 1)\n   --> src\\app.py:169:9\n    |\n167 |         return self.task_service.move_task_status(task_id, new_status, user.role)\n168 |\n169 |     def assign_ticket(self, task_id: str, assignee_id: Optional[str]) -> Task:\n    |         ^^^^^^^^^^^^^\n170 |         \"\"\"Назначает исполнителя на тикет с проверкой его существования в AuthService.\"\"\"\n171 |         user = self._require_auth()\n    |\n\nC901 `transition_task_status` is too complex (4 > 1)\n   --> src\\domain\\contracts.py:156:5\n    |\n156 | def transition_task_status(task: Task, new_status: TaskStatus, actor_role: UserRole) -> Task:\n    |     ^^^^^^^^^^^^^^^^^^^^^^\n157 |     \"\"\"\n158 |     Выполняет переход задачи в новый статус с валидацией RBAC и допустимых переходов.\n    |\n\nC901 `log_work_time` is too complex (2 > 1)\n   --> src\\domain\\contracts.py:174:5\n    |\n174 | def log_work_time(\n    |     ^^^^^^^^^^^^^\n175 |     task: Task,\n176 |     duration_minutes: int,\n    |\n\nC901 `assign_task` is too complex (2 > 1)\n   --> src\\domain\\contracts.py:205:5\n    |\n205 | def assign_task(task: Task, assignee_id: Optional[str], actor_role: UserRole) -> Task:\n    |     ^^^^^^^^^^^\n206 |     \"\"\"Назначает исполнителя задачи с проверкой прав доступа.\"\"\"\n207 |     if actor_role == UserRole.OBSERVER:\n    |\n\nC901 `is_wip_limit_exceeded` is too complex (2 > 1)\n   --> src\\domain\\contracts.py:212:5\n    |\n212 | def is_wip_limit_exceeded(tasks_in_status: list[Task], limit: int) -> bool:\n    |     ^^^^^^^^^^^^^^^^^^^^^\n213 |     \"\"\"Проверяет соблюдение WIP-лимита для колонки доски.\"\"\"\n214 |     if limit <= 0:\n    |\n\nC901 `ensure_not_observer` is too complex (3 > 1)\n  --> src\\domain\\validators.py:21:5\n   |\n21 | def ensure_not_observer(\n   |     ^^^^^^^^^^^^^^^^^^^\n22 |     actor_role: Any,\n23 |     denied_action: str,\n   |\n\nC901 `require_non_empty_string` is too complex (4 > 1)\n  --> src\\domain\\validators.py:37:5\n   |\n37 | def require_non_empty_string(\n   |     ^^^^^^^^^^^^^^^^^^^^^^^^\n38 |     value: Any,\n39 |     field_name: str,\n   |\n\nC901 `validate_optional_text` is too complex (4 > 1)\n  --> src\\domain\\validators.py:67:5\n   |\n67 | def validate_optional_text(value: Any, field_name: str, *, max_len: int = 1000) -> str:\n   |     ^^^^^^^^^^^^^^^^^^^^^^\n68 |     \"\"\"Проверяет необязательное текстовое поле на тип и максимальную длину.\"\"\"\n69 |     if value is None:\n   |\n\nC901 `validate_number_range` is too complex (6 > 1)\n  --> src\\domain\\validators.py:79:5\n   |\n79 | def validate_number_range(\n   |     ^^^^^^^^^^^^^^^^^^^^^\n80 |     value: Any,\n81 |     field_name: str,\n   |\n\nC901 `validate_email_address` is too complex (3 > 1)\n   --> src\\domain\\validators.py:111:5\n    |\n111 | def validate_email_address(email: Any) -> str:\n    |     ^^^^^^^^^^^^^^^^^^^^^^\n112 |     \"\"\"Проверяет формат электронной почты и приводит ее к нижнему регистру.\"\"\"\n113 |     cleaned = require_non_empty_string(\n    |\n\nC901 `validate_password_strength` is too complex (4 > 1)\n   --> src\\domain\\validators.py:127:5\n    |\n127 | def validate_password_strength(\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^\n128 |     password: Any, *, min_len: int = MIN_PASSWORD_LEN, max_len: int = MAX_PASSWORD_LEN\n129 | ) -> str:\n    |\n\nC901 `close_logging` is too complex (3 > 1)\n  --> src\\infrastructure\\logger.py:42:5\n   |\n42 | def close_logging() -> None:\n   |     ^^^^^^^^^^^^^\n43 |     \"\"\"Безопасно сбрасывает буферы и закрывает все файловые обработчики логгера.\"\"\"\n44 |     root_logger = logging.getLogger(\"taskpulse\")\n   |\n\nC901 `configure_logging` is too complex (4 > 1)\n  --> src\\infrastructure\\logger.py:55:5\n   |\n55 | def configure_logging(\n   |     ^^^^^^^^^^^^^^^^^\n56 |     log_file: str | Path = DEFAULT_LOG_FILE,\n57 |     level: int = logging.INFO,\n   |\n\nC901 `get_logger` is too complex (2 > 1)\n   --> src\\infrastructure\\logger.py:101:5\n    |\n101 | def get_logger(module_name: Optional[str] = None) -> logging.Logger:\n    |     ^^^^^^^^^^\n102 |     \"\"\"Возвращает дочерний логгер для конкретного модуля подсистемы TaskPulse.\"\"\"\n103 |     if not module_name:\n    |\n\nC901 `_run_scenario_3_tasks` is too complex (2 > 1)\n  --> src\\main.py:77:5\n   |\n77 | def _run_scenario_3_tasks(app: TaskPulseApp) -> Tuple[Task, Task, Task]:\n   |     ^^^^^^^^^^^^^^^^^^^^^\n78 |     \"\"\"Сценарий 3: Создание задач в бэклоге с валидацией и генерацией ключей.\"\"\"\n79 |     print(\"\\n[СЦЕНАРИЙ 3] Создание проектных задач в бэклоге с валидацией:\")\n   |\n\nC901 `_run_scenario_4_kanban` is too complex (3 > 1)\n   --> src\\main.py:111:5\n    |\n111 | def _run_scenario_4_kanban(\n    |     ^^^^^^^^^^^^^^^^^^^^^^\n112 |     app: TaskPulseApp,\n113 |     dev_id: str,\n    |\n\nC901 `_cli_show_board` is too complex (3 > 1)\n   --> src\\main.py:187:5\n    |\n187 | def _cli_show_board(app: TaskPulseApp) -> None:\n    |     ^^^^^^^^^^^^^^^\n188 |     \"\"\"Отображает задачи по колонкам Канбан-доски.\"\"\"\n189 |     board = app.get_board_state()\n    |\n\nC901 `_cli_move_ticket` is too complex (4 > 1)\n   --> src\\main.py:216:5\n    |\n216 | def _cli_move_ticket(app: TaskPulseApp) -> None:\n    |     ^^^^^^^^^^^^^^^^\n217 |     \"\"\"Запрашивает новый статус и перемещает задачу.\"\"\"\n218 |     identifier = input(\"ID или ключ задачи (например, TP-101 или task_101): \").strip()\n    |\n\nC901 `_cli_show_metrics` is too complex (2 > 1)\n   --> src\\main.py:245:5\n    |\n245 | def _cli_show_metrics(app: TaskPulseApp) -> None:\n    |     ^^^^^^^^^^^^^^^^^\n246 |     \"\"\"Выводит сводную аналитику спринта.\"\"\"\n247 |     metrics = app.get_sprint_metrics(DEFAULT_SPRINT_CAPACITY_HOURS)\n    |\n\nC901 `_execute_cli_action` is too complex (5 > 1)\n   --> src\\main.py:261:5\n    |\n261 | def _execute_cli_action(\n    |     ^^^^^^^^^^^^^^^^^^^\n262 |     handler: Callable[[TaskPulseApp], None],\n263 |     choice: str,\n    |\n\nC901 `run_interactive_cli` is too complex (5 > 1)\n   --> src\\main.py:283:5\n    |\n283 | def run_interactive_cli() -> None:\n    |     ^^^^^^^^^^^^^^^^^^^\n284 |     \"\"\"Запускает интерактивное консольное меню оператора с защитой ресурсов.\"\"\"\n285 |     config = load_config()\n    |\n\nC901 `main` is too complex (5 > 1)\n   --> src\\main.py:332:5\n    |\n332 | def main() -> int:\n    |     ^^^^\n333 |     \"\"\"Точка входа CLI-приложения с глобальной обработкой ошибок и очисткой ресурсов.\"\"\"\n334 |     parser = argparse.ArgumentParser(description=\"TaskPulse Issue Tracker & Kanban\")\n    |\n\nC901 `hash_password` is too complex (3 > 1)\n  --> src\\modules\\auth\\security.py:19:5\n   |\n19 | def hash_password(\n   |     ^^^^^^^^^^^^^\n20 |     password: str, iterations: int = DEFAULT_PBKDF2_ROUNDS\n21 | ) -> Tuple[str, str]:\n   |\n\nC901 `verify_password` is too complex (2 > 1)\n  --> src\\modules\\auth\\security.py:45:5\n   |\n45 | def verify_password(\n   |     ^^^^^^^^^^^^^^^\n46 |     password: str,\n47 |     password_hash_hex: str,\n   |\n\nC901 `validate_email_format` is too complex (2 > 1)\n  --> src\\modules\\auth\\security.py:62:5\n   |\n62 | def validate_email_format(email: str) -> bool:\n   |     ^^^^^^^^^^^^^^^^^^^^^\n63 |     \"\"\"Проверяет формат адреса электронной почты через единый доменный валидатор.\"\"\"\n64 |     try:\n   |\n\nC901 `_ensure_unique_user` is too complex (3 > 1)\n  --> src\\modules\\auth\\service.py:77:9\n   |\n75 |         )\n76 |\n77 |     def _ensure_unique_user(self, clean_username: str, clean_email: str) -> None:\n   |         ^^^^^^^^^^^^^^^^^^^\n78 |         \"\"\"Проверяет отсутствие конфликта уникальности логина и email.\"\"\"\n79 |         if clean_username in self._users:\n   |\n\nC901 `register_user` is too complex (2 > 1)\n  --> src\\modules\\auth\\service.py:93:9\n   |\n91 |             )\n92 |\n93 |     def register_user(\n   |         ^^^^^^^^^^^^^\n94 |         self,\n95 |         user_id: str,\n   |\n\nC901 `authenticate` is too complex (4 > 1)\n   --> src\\modules\\auth\\service.py:141:9\n    |\n139 |         return self._to_user(creds)\n140 |\n141 |     def authenticate(\n    |         ^^^^^^^^^^^^\n142 |         self,\n143 |         username: str,\n    |\n\nC901 `is_session_valid` is too complex (3 > 1)\n   --> src\\modules\\auth\\service.py:182:9\n    |\n180 |         return session\n181 |\n182 |     def is_session_valid(self, token: str) -> bool:\n    |         ^^^^^^^^^^^^^^^^\n183 |         \"\"\"Проверяет существование и актуальность срока действия токена сессии.\"\"\"\n184 |         if not isinstance(token, str) or not token:\n    |\n\nC901 `get_user` is too complex (3 > 1)\n   --> src\\modules\\auth\\service.py:191:9\n    |\n189 |         return datetime.now(timezone.utc) < session.expires_at\n190 |\n191 |     def get_user(self, user_id: str) -> User:\n    |         ^^^^^^^^\n192 |         \"\"\"Возвращает иммутабельный объект пользователя по user_id.\"\"\"\n193 |         clean_id = require_non_empty_string(user_id, \"ID пользователя\", min_len=1, max_len=64)\n    |\n\nC901 `get_user_by_username` is too complex (2 > 1)\n   --> src\\modules\\auth\\service.py:199:9\n    |\n197 |         raise NotFoundError(f\"Пользователь с идентификатором '{clean_id}' не найден.\")\n198 |\n199 |     def get_user_by_username(self, username: str) -> Optional[User]:\n    |         ^^^^^^^^^^^^^^^^^^^^\n200 |         \"\"\"Возвращает иммутабельный объект пользователя по логину.\"\"\"\n201 |         if not isinstance(username, str) or not username.strip():\n    |\n\nC901 `verify_role_access` is too complex (2 > 1)\n   --> src\\modules\\auth\\service.py:206:9\n    |\n204 |         return self._to_user(creds) if creds else None\n205 |\n206 |     def verify_role_access(self, role: UserRole, allowed_roles: Set[UserRole]) -> None:\n    |         ^^^^^^^^^^^^^^^^^^\n207 |         \"\"\"Проверяет соответствие роли запрашиваемому уровню доступа.\"\"\"\n208 |         if role not in allowed_roles:\n    |\n\nC901 `set_wip_limit` is too complex (3 > 1)\n  --> src\\modules\\tasks\\service.py:59:9\n   |\n57 |         self._wip_limits: Dict[TaskStatus, int] = dict(DEFAULT_WIP_LIMITS)\n58 |\n59 |     def set_wip_limit(\n   |         ^^^^^^^^^^^^^\n60 |         self, status: TaskStatus, limit: int, actor_role: UserRole\n61 |     ) -> None:\n   |\n\nC901 `create_task` is too complex (3 > 1)\n  --> src\\modules\\tasks\\service.py:80:9\n   |\n78 |         self._wip_limits[status] = valid_limit\n79 |\n80 |     def create_task(\n   |         ^^^^^^^^^^^\n81 |         self,\n82 |         project_id: str,\n   |\n\nC901 `get_task` is too complex (2 > 1)\n   --> src\\modules\\tasks\\service.py:142:9\n    |\n140 |         return task\n141 |\n142 |     def get_task(self, task_id: str) -> Task:\n    |         ^^^^^^^^\n143 |         \"\"\"Возвращает задачу по ID.\"\"\"\n144 |         clean_id = require_non_empty_string(task_id, \"ID задачи\", min_len=1, max_len=64)\n    |\n\nC901 `find_task` is too complex (4 > 1)\n   --> src\\modules\\tasks\\service.py:150:9\n    |\n148 |         return task\n149 |\n150 |     def find_task(self, identifier: str) -> Task:\n    |         ^^^^^^^^^\n151 |         \"\"\"Находит задачу по внутреннему ID (task_101) или по ключу (TP-101).\"\"\"\n152 |         clean_id = require_non_empty_string(identifier, \"ID или ключ задачи\", min_len=1, max_len=64)\n    |\n\nC901 `save_task` is too complex (2 > 1)\n   --> src\\modules\\tasks\\service.py:166:9\n    |\n164 |         return list(self._tasks.values())\n165 |\n166 |     def save_task(self, task: Task) -> None:\n    |         ^^^^^^^^^\n167 |         \"\"\"Сохраняет обновленный иммутабельный экземпляр задачи в хранилище.\"\"\"\n168 |         if task.id not in self._tasks:\n    |\n\nC901 `_ensure_wip_capacity` is too complex (3 > 1)\n   --> src\\modules\\tasks\\service.py:176:9\n    |\n174 |         return [t for t in self._tasks.values() if t.status == status]\n175 |\n176 |     def _ensure_wip_capacity(self, target_status: TaskStatus) -> None:\n    |         ^^^^^^^^^^^^^^^^^^^^\n177 |         \"\"\"Проверяет соблюдение лимита незавершенного производства для целевой колонки.\"\"\"\n178 |         limit = self._wip_limits.get(target_status, 0)\n    |\n\nC901 `move_task_status` is too complex (3 > 1)\n   --> src\\modules\\tasks\\service.py:189:9\n    |\n187 |             )\n188 |\n189 |     def move_task_status(\n    |         ^^^^^^^^^^^^^^^^\n190 |         self, task_id: str, new_status: TaskStatus, actor_role: UserRole\n191 |     ) -> Task:\n    |\n\nC901 `assign_task` is too complex (2 > 1)\n   --> src\\modules\\tasks\\service.py:227:9\n    |\n225 |         return updated\n226 |\n227 |     def assign_task(self, task_id: str, assignee_id: Optional[str], actor_role: UserRole) -> Task:\n    |         ^^^^^^^^^^^\n228 |         \"\"\"Назначает исполнителя задачи.\"\"\"\n229 |         task = self.find_task(task_id)\n    |\n\nC901 `filter_tasks` is too complex (5 > 1)\n   --> src\\modules\\tasks\\service.py:239:9\n    |\n237 |         return updated\n238 |\n239 |     def filter_tasks(\n    |         ^^^^^^^^^^^^\n240 |         self,\n241 |         status: Optional[TaskStatus] = None,\n    |\n\nC901 `get_board` is too complex (2 > 1)\n   --> src\\modules\\tasks\\service.py:264:9\n    |\n262 |         return results\n263 |\n264 |     def get_board(self) -> Dict[TaskStatus, List[Task]]:\n    |         ^^^^^^^^^\n265 |         \"\"\"Возвращает сгруппированные по колонкам задачи для отображения Канбан-доски.\"\"\"\n266 |         board: Dict[TaskStatus, List[Task]] = {status: [] for status in TaskStatus}\n    |\n\nC901 `calculate_task_progress` is too complex (2 > 1)\n  --> src\\modules\\time_tracking\\analytics.py:11:5\n   |\n11 | def calculate_task_progress(spent_minutes: int, estimated_minutes: int) -> float:\n   |     ^^^^^^^^^^^^^^^^^^^^^^^\n12 |     \"\"\"Рассчитывает процент выработки задачи от 0.0 до 100.0.\"\"\"\n13 |     if estimated_minutes <= 0:\n   |\n\nC901 `calculate_sprint_burndown` is too complex (2 > 1)\n  --> src\\modules\\time_tracking\\analytics.py:25:5\n   |\n25 | def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[str, Any]:\n   |     ^^^^^^^^^^^^^^^^^^^^^^^^^\n26 |     \"\"\"Рассчитывает сводные аналитические метрики спринта и данные Burndown.\"\"\"\n27 |     safe_capacity = round(\n   |\n\nC901 `_validate_worklog_input` is too complex (2 > 1)\n  --> src\\modules\\time_tracking\\service.py:34:9\n   |\n33 |     @staticmethod\n34 |     def _validate_worklog_input(\n   |         ^^^^^^^^^^^^^^^^^^^^^^^\n35 |         task_id: str,\n36 |         duration_minutes: int,\n   |\n\nC901 `log_work` is too complex (2 > 1)\n  --> src\\modules\\time_tracking\\service.py:72:9\n   |\n70 |         return clean_comment or DEFAULT_COMMENT\n71 |\n72 |     def log_work(\n   |         ^^^^^^^^\n73 |         self,\n74 |         task_id: str,\n   |\n\nFound 48 errors."
+  },
+  "performance": {
+    "cold_startup_demo": {
+      "samples_ms": [
+        494.255,
+        487.531,
+        485.353,
+        482.755,
+        486.212
+      ],
+      "avg_ms": 487.221,
+      "min_ms": 482.755,
+      "max_ms": 494.255,
+      "spread_ms": 11.5,
+      "rel_spread_pct": 2.4
+    },
+    "auth_register_and_login": {
+      "samples_ms": [
+        197.08,
+        199.023,
+        199.37,
+        198.418,
+        197.298
+      ],
+      "avg_ms": 198.238,
+      "min_ms": 197.08,
+      "max_ms": 199.37,
+      "spread_ms": 2.29,
+      "rel_spread_pct": 1.2
+    },
+    "create_100_tasks_and_board": {
+      "samples_ms": [
+        8.796,
+        8.971,
+        8.877,
+        8.717,
+        8.696
+      ],
+      "avg_ms": 8.811,
+      "min_ms": 8.696,
+      "max_ms": 8.971,
+      "spread_ms": 0.275,
+      "rel_spread_pct": 3.1
+    },
+    "log_200_worklogs_and_burndown": {
+      "samples_ms": [
+        21.223,
+        21.515,
+        21.246,
+        20.655,
+        20.809
+      ],
+      "avg_ms": 21.09,
+      "min_ms": 20.655,
+      "max_ms": 21.515,
+      "spread_ms": 0.861,
+      "rel_spread_pct": 4.1
+    },
+    "memory_100_tasks_200_worklogs": {
+      "current_kb": 116.16,
+      "peak_kb": 119.01,
+      "peak_mb": 0.116
+    }
+  },
+  "ux_cli": {
+    "scenarios": [
+      {
+        "id": "UX-01",
+        "name": "Создание новой задачи с оценкой трудоёмкости",
+        "actions_count": 4,
+        "cli_exec_ms": 427.33,
+        "exit_code": 0,
+        "stdout_preview": "активный режим активен. Выполнен вход: admin (ADMINISTRATOR)\n\n[Сеанс: admin] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход\nВыберите действие > Название задачи: Описание: Оценка трудоемкости (часов): [+] Задача создана: [TP-101] Интеграция метрик\n\n[Сеанс: admin] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход\nВыберите действие > Завершение работы TaskPulse. До свидания!"
+      },
+      {
+        "id": "UX-02",
+        "name": "Перевод задачи на Канбан-доске (с предварительным просмотром ключа)",
+        "actions_count": 4,
+        "cli_exec_ms": 403.2,
+        "exit_code": 0,
+        "stdout_preview": "dmin] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход\nВыберите действие > ID или ключ задачи (например, TP-101 или task_101): Статусы: 1.BACKLOG, 2.TODO, 3.IN_PROGRESS, 4.CODE_REVIEW, 5.DONE\nНомер статуса: [+] Статус задачи [TP-101] обновлен: TODO\n\n[Сеанс: admin] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход\nВыберите действие > Завершение работы TaskPulse. До свидания!"
+      },
+      {
+        "id": "UX-03",
+        "name": "Списание затраченного времени и просмотр Burndown",
+        "actions_count": 5,
+        "cli_exec_ms": 391.43,
+        "exit_code": 0,
+        "stdout_preview": "ать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход\nВыберите действие > \n--- АНАЛИТИКА СПРИНТА ---\n  planned_hours: 4.0\n  spent_hours: 1.5\n  remaining_hours: 2.5\n  capacity_hours: 40.0\n  completed_tasks: 0\n  total_tasks: 1\n  completion_rate: 0.0\n  effort_rate: 37.5\n\n[Сеанс: admin] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход\nВыберите действие > Завершение работы TaskPulse. До свидания!"
+      }
+    ]
+  }
+}

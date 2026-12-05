@@ -153,3 +153,28 @@ class TestTaskServiceUnit:
 
         assert [t.issue_key for t in svc.filter_tasks(priority=TaskPriority.CRITICAL)] == ["TP-101"]
         assert [t.issue_key for t in svc.filter_tasks(assignee_id="dev_2")] == ["TP-102"]
+
+    def test_filter_tasks_combined_criteria_and_empty_match(self):
+        """Проверка комбинированной фильтрации по статусу, приоритету, исполнителю и query."""
+        svc = TaskService()
+        t1 = svc.create_task(
+            "prj_1",
+            "Оптимизация доски",
+            "Ускорить рендеринг Kanban",
+            TaskPriority.HIGH,
+            TaskType.REFACTOR,
+            3.0,
+            "u_1",
+            UserRole.TEAM_LEAD,
+        )
+        svc.assign_task(t1.id, "dev_1", UserRole.TEAM_LEAD)
+        svc.move_task_status(t1.id, TaskStatus.TODO, UserRole.DEVELOPER)
+
+        matched = svc.filter_tasks(
+            status=TaskStatus.TODO,
+            priority=TaskPriority.HIGH,
+            assignee_id="dev_1",
+            query="kanban",
+        )
+        assert [t.issue_key for t in matched] == ["TP-101"]
+        assert svc.filter_tasks(status=TaskStatus.DONE, query="kanban") == []
