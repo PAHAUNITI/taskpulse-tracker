@@ -6,7 +6,7 @@ calculate_sprint_burndown, TimeTrackingService.
 
 import pytest
 
-from src.domain.contracts import Task, TaskPriority, TaskStatus, TaskType, UserRole, Worklog
+from src.domain.contracts import TaskPriority, TaskType, UserRole, Worklog
 from src.domain.exceptions import PermissionDeniedError, ValidationError
 from src.modules.tasks.service import TaskService
 from src.modules.time_tracking.analytics import (
@@ -68,7 +68,16 @@ class TestTimeTrackingServiceUnit:
         """UT-19: Запрет списания рабочего времени для роли OBSERVER (PermissionDeniedError)."""
         task_svc = TaskService()
         time_svc = TimeTrackingService(task_svc)
-        t = task_svc.create_task("prj_1", "Списание времени", "", TaskPriority.MEDIUM, TaskType.TASK, 2.0, "u_1", UserRole.DEVELOPER)
+        t = task_svc.create_task(
+            "prj_1",
+            "Списание времени",
+            "",
+            TaskPriority.MEDIUM,
+            TaskType.TASK,
+            2.0,
+            "u_1",
+            UserRole.DEVELOPER,
+        )
 
         with pytest.raises(PermissionDeniedError, match="Наблюдатель"):
             time_svc.log_work(t.id, 30, "u_obs", "Попытка", UserRole.OBSERVER)
@@ -77,8 +86,19 @@ class TestTimeTrackingServiceUnit:
         """UT-20: Выборка записей Worklog по задаче и сотруднику на границах 1 и 1440 минут."""
         task_svc = TaskService()
         time_svc = TimeTrackingService(task_svc)
-        t1 = task_svc.create_task("prj_1", "Задача A", "", TaskPriority.HIGH, TaskType.FEATURE, 3.0, "u_1", UserRole.DEVELOPER)
-        t2 = task_svc.create_task("prj_1", "Задача B", "", TaskPriority.LOW, TaskType.BUG, 1.0, "u_1", UserRole.DEVELOPER)
+        t1 = task_svc.create_task(
+            "prj_1",
+            "Задача A",
+            "",
+            TaskPriority.HIGH,
+            TaskType.FEATURE,
+            3.0,
+            "u_1",
+            UserRole.DEVELOPER,
+        )
+        t2 = task_svc.create_task(
+            "prj_1", "Задача B", "", TaskPriority.LOW, TaskType.BUG, 1.0, "u_1", UserRole.DEVELOPER
+        )
 
         wl_min = time_svc.log_work(t1.id, 1, "dev_1", "Минимум 1 мин", UserRole.DEVELOPER)
         wl_max = time_svc.log_work(t2.id, 1440, "dev_2", "Максимум сутки", UserRole.DEVELOPER)

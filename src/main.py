@@ -12,9 +12,14 @@ from src.domain.contracts import Task, TaskPriority, TaskStatus, TaskType, User,
 from src.domain.exceptions import DomainError
 from src.infrastructure.logger import close_logging, get_logger
 
-
 logger = get_logger("main")
 
+DEFAULT_PROJECT_ID = "prj_main"
+DEFAULT_SPRINT_CAPACITY_HOURS = 40.0
+DEFAULT_ESTIMATED_HOURS_INPUT = "2.0"
+DEFAULT_ADMIN_USERNAME = "admin"
+DEFAULT_ADMIN_EMAIL = "admin@taskpulse.io"
+DEFAULT_ADMIN_PASSWORD = "admin12345"
 
 STATUS_MENU: Dict[str, TaskStatus] = {
     "1": TaskStatus.BACKLOG,
@@ -188,17 +193,23 @@ def _cli_show_board(app: TaskPulseApp) -> None:
         print(f"\n--- [ {status.value} ] ({len(tasks)}) ---")
         for task in tasks:
             assignee = task.assignee_id or "Не назначен"
-            hours = task.estimated_minutes / 60.0
-            print(f"  * [{task.issue_key}] {task.title} ({hours:g}ч) | Исполнитель: {assignee}")
+            hours = round(task.estimated_minutes / 60.0, 2)
+            print(
+                f"  * [{task.issue_key}] {task.title} ({hours:g}ч) "
+                f"| Исполнитель: {assignee}"
+            )
 
 
 def _cli_create_ticket(app: TaskPulseApp) -> None:
     """Запрашивает параметры и создает новую задачу."""
     title = input("Название задачи: ").strip()
     desc = input("Описание: ").strip()
-    raw_hours = (input("Оценка трудоемкости (часов): ").strip() or "2.0").replace(",", ".")
+    raw_hours = (
+        input("Оценка трудоемкости (часов): ").strip()
+        or DEFAULT_ESTIMATED_HOURS_INPUT
+    ).replace(",", ".")
     hours = float(raw_hours)
-    task = app.create_ticket("prj_main", title, desc, estimated_hours=hours)
+    task = app.create_ticket(DEFAULT_PROJECT_ID, title, desc, estimated_hours=hours)
     print(f"[+] Задача создана: [{task.issue_key}] {task.title}")
 
 
@@ -233,7 +244,7 @@ def _cli_log_time(app: TaskPulseApp) -> None:
 
 def _cli_show_metrics(app: TaskPulseApp) -> None:
     """Выводит сводную аналитику спринта."""
-    metrics = app.get_sprint_metrics(40.0)
+    metrics = app.get_sprint_metrics(DEFAULT_SPRINT_CAPACITY_HOURS)
     print("\n--- АНАЛИТИКА СПРИНТА ---")
     for key, value in metrics.items():
         print(f"  {key}: {value}")
@@ -274,9 +285,16 @@ def run_interactive_cli() -> None:
     config = load_config()
     app = TaskPulseApp(config=config)
     print_banner(config.app_version, config.environment)
-    app.register_user("admin", "admin@taskpulse.io", "admin12345", UserRole.ADMINISTRATOR)
-    app.login("admin", "admin12345")
-    print("[i] Интерактивный режим активен. Выполнен вход: admin (ADMINISTRATOR)")
+    app.register_user(
+        DEFAULT_ADMIN_USERNAME,
+        DEFAULT_ADMIN_EMAIL,
+        DEFAULT_ADMIN_PASSWORD,
+        UserRole.ADMINISTRATOR,
+    )
+    app.login(DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD)
+    print(
+        f"[i] Интерактивный режим активен. Выполнен вход: {DEFAULT_ADMIN_USERNAME} (ADMINISTRATOR)"
+    )
 
     actions: Dict[str, Callable[[TaskPulseApp], None]] = {
         "1": _cli_show_board,
@@ -290,7 +308,10 @@ def run_interactive_cli() -> None:
     try:
         while True:
             user_name = app.current_user.username if app.current_user else "Гость"
-            print(f"\n[Сеанс: {user_name}] 1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход")
+            print(
+                f"\n[Сеанс: {user_name}] "
+                "1.Доска 2.Создать 3.Статус 4.Время 5.Burndown 6.Вход 0.Выход"
+            )
             choice = input("Выберите действие > ").strip()
             if choice == "0":
                 print("Завершение работы TaskPulse. До свидания!")

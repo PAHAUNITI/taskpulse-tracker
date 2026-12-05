@@ -4,7 +4,6 @@
 BUG-007 (перевод в текущий статус без ложного подтверждения), BUG-008 (строгая проверка email).
 """
 
-import io
 import os
 import subprocess
 import sys
@@ -14,7 +13,6 @@ import pytest
 
 from src.domain.exceptions import ValidationError
 from src.domain.validators import validate_email_address
-
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
@@ -55,14 +53,14 @@ class TestManualTestingFixesDay9:
         assert "(2.5ч)" in res.stdout
 
     def test_bug_007_cli_reports_same_status_without_false_update(self):
-        """BUG-007: Перевод в текущий статус выводит информационное уведомление вместо 'обновлен'."""
+        """BUG-007: Перевод в текущий статус выводит уведомление без 'обновлен'."""
         res = _run_interactive("2\nТест статуса\n\n2\n3\nTP-101\n1\n0\n")
         assert res.returncode == 0
         assert "[i] Задача [TP-101] уже находится в статусе BACKLOG." in res.stdout
         assert "обновлен: BACKLOG" not in res.stdout
 
     def test_bug_008_strict_email_validation_rejects_double_dots_and_dashes(self):
-        """BUG-008: Валидатор отклоняет двойные точки и дефисы на границах локальной части/домена."""
+        """BUG-008: Валидатор отклоняет '..' и граничные '-' в email."""
         assert validate_email_address("  Elena.Dev@TaskPulse.IO  ") == "elena.dev@taskpulse.io"
         assert validate_email_address("u@test.local") == "u@test.local"
 
@@ -76,3 +74,25 @@ class TestManualTestingFixesDay9:
         ):
             with pytest.raises(ValidationError):
                 validate_email_address(bad_email)
+
+    def test_bug_009_board_rounding_and_zero_wip_config(self, tmp_path):
+        """BUG-009: Округление часов (0.02ч) на доске и нулевой лимит CODE_REVIEW."""
+        from config.settings import AppConfig
+        from src.app import TaskPulseApp
+        from src.domain.contracts import TaskStatus
+
+        res = _run_interactive("2\nМинимальная оценка\n\n0.02\n1\n0\n")
+        assert res.returncode == 0
+        assert "(0.02ч)" in res.stdout
+        assert "(0.0166667ч)" not in res.stdout
+
+        log_path = str(tmp_path / "wip0.log")
+        app = TaskPulseApp(
+            config=AppConfig(wip_limit_default=0, log_file=log_path, password_salt_rounds=1000),
+            log_file=log_path,
+        )
+        try:
+            assert app.task_service._wip_limits[TaskStatus.IN_PROGRESS] == 0
+            assert app.task_service._wip_limits[TaskStatus.CODE_REVIEW] == 0
+        finally:
+            app.shutdown()

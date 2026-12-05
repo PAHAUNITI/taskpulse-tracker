@@ -2,16 +2,25 @@
 Сервис учета трудозатрат и регистрации рабочего времени (Time Tracking & Worklog Service).
 """
 
-from typing import Dict, List
 import uuid
+from typing import Dict, List
+
 from src.domain.contracts import TaskStatus, UserRole, Worklog, log_work_time
-from src.domain.exceptions import ConflictError, PermissionDeniedError, ValidationError
-from src.domain.validators import validate_number_range, validate_optional_text
+from src.domain.exceptions import ConflictError, ValidationError
+from src.domain.validators import (
+    ensure_not_observer,
+    validate_number_range,
+    validate_optional_text,
+)
 from src.infrastructure.logger import get_logger
 from src.modules.tasks.service import TaskService
 
-
 logger = get_logger("time_tracking")
+
+MIN_WORKLOG_MINUTES = 1
+MAX_WORKLOG_MINUTES = 1440
+MAX_COMMENT_LEN = 500
+DEFAULT_COMMENT = "Без комментария"
 
 
 class TimeTrackingService:
@@ -30,24 +39,35 @@ class TimeTrackingService:
         actor_role: UserRole,
     ) -> str:
         """Проверяет права доступа, длительность и комментарий к списанию времени."""
-        if actor_role == UserRole.OBSERVER:
-            logger.warning("Worklog denied for OBSERVER user_id=%s", user_id)
-            raise PermissionDeniedError("Наблюдатель не имеет прав на списание рабочего времени.")
+        ensure_not_observer(
+            actor_role,
+            "списание рабочего времени",
+            logger=logger,
+            log_context=f"user_id={user_id}",
+        )
 
-        if isinstance(duration_minutes, int) and not isinstance(duration_minutes, bool) and duration_minutes <= 0:
-            logger.warning("Non-positive duration (%s) rejected on task=%s", duration_minutes, task_id)
+        if (
+            isinstance(duration_minutes, int)
+            and not isinstance(duration_minutes, bool)
+            and duration_minutes <= 0
+        ):
+            logger.warning(
+                "Non-positive duration (%s) rejected on task=%s", duration_minutes, task_id
+            )
             raise ValidationError("Длительность списания должна быть строго больше 0 минут.")
 
         validate_number_range(
             duration_minutes,
             "Длительность списания",
-            min_value=1,
-            max_value=1440,
+            min_value=MIN_WORKLOG_MINUTES,
+            max_value=MAX_WORKLOG_MINUTES,
             integer_only=True,
             strictly_positive=True,
         )
-        clean_comment = validate_optional_text(comment, "Комментарий к списанию", max_len=500)
-        return clean_comment or "Без комментария"
+        clean_comment = validate_optional_text(
+            comment, "Комментарий к списанию", max_len=MAX_COMMENT_LEN
+        )
+        return clean_comment or DEFAULT_COMMENT
 
     def log_work(
         self,
@@ -58,13 +78,16 @@ class TimeTrackingService:
         actor_role: UserRole,
     ) -> Worklog:
         """Регистрирует затраченное рабочее время и обновляет счетчики задачи."""
-        safe_comment = self._validate_worklog_input(task_id, duration_minutes, user_id, comment, actor_role)
+        safe_comment = self._validate_worklog_input(
+            task_id, duration_minutes, user_id, comment, actor_role
+        )
         task = self._task_service.find_task(task_id)
 
         if task.status == TaskStatus.DONE:
             logger.warning("Worklog conflict on DONE task=%s user_id=%s", task.issue_key, user_id)
             raise ConflictError(
-                f"Нельзя списать время на завершенную задачу [{task.issue_key}]. Переведите ее в работу."
+                f"Нельзя списать время на завершенную задачу [{task.issue_key}]. "
+                "Переведите ее в работу."
             )
 
         worklog_id = f"wl_{uuid.uuid4().hex[:8]}"

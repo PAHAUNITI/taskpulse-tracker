@@ -32,7 +32,9 @@ class TestDomainValidatorsUnit:
     def test_validate_number_range_integer_only_and_boundaries(self):
         """UT-10: Проверка integer_only=True против float и точных числовых границ."""
         assert validate_number_range(0, "WIP", min_value=0, max_value=100, integer_only=True) == 0
-        assert validate_number_range(100, "WIP", min_value=0, max_value=100, integer_only=True) == 100
+        assert (
+            validate_number_range(100, "WIP", min_value=0, max_value=100, integer_only=True) == 100
+        )
 
         with pytest.raises(ValidationError, match="целым числом"):
             validate_number_range(3.5, "WIP", min_value=0, max_value=100, integer_only=True)
@@ -73,7 +75,14 @@ class TestTaskServiceUnit:
         """UT-13: Исключение NotFoundError при запросе или сохранении несуществующей задачи."""
         svc = TaskService()
         task = svc.create_task(
-            "prj_1", "Реальная задача", "", TaskPriority.MEDIUM, TaskType.TASK, 2.0, "u_1", UserRole.DEVELOPER
+            "prj_1",
+            "Реальная задача",
+            "",
+            TaskPriority.MEDIUM,
+            TaskType.TASK,
+            2.0,
+            "u_1",
+            UserRole.DEVELOPER,
         )
         assert svc.get_task(task.id).issue_key == "TP-101"
 
@@ -98,7 +107,14 @@ class TestTaskServiceUnit:
         """UT-14: Блокировка OBSERVER в TaskService и идемпотентность перевода в тот же статус."""
         svc = TaskService()
         task = svc.create_task(
-            "prj_1", "Тест статуса", "", TaskPriority.LOW, TaskType.FEATURE, 1.0, "u_1", UserRole.DEVELOPER
+            "prj_1",
+            "Тест статуса",
+            "",
+            TaskPriority.LOW,
+            TaskType.FEATURE,
+            1.0,
+            "u_1",
+            UserRole.DEVELOPER,
         )
 
         same = svc.move_task_status(task.id, TaskStatus.BACKLOG, UserRole.DEVELOPER)
@@ -112,8 +128,26 @@ class TestTaskServiceUnit:
     def test_filter_tasks_by_priority_and_assignee(self):
         """UT-15: Фильтрация задач по приоритету CRITICAL и идентификатору исполнителя."""
         svc = TaskService()
-        t1 = svc.create_task("prj_1", "Баг логина", "", TaskPriority.CRITICAL, TaskType.BUG, 2.0, "u_1", UserRole.DEVELOPER)
-        t2 = svc.create_task("prj_1", "UI кнопка", "", TaskPriority.LOW, TaskType.TASK, 1.0, "u_1", UserRole.DEVELOPER)
+        t1 = svc.create_task(
+            "prj_1",
+            "Баг логина",
+            "",
+            TaskPriority.CRITICAL,
+            TaskType.BUG,
+            2.0,
+            "u_1",
+            UserRole.DEVELOPER,
+        )
+        t2 = svc.create_task(
+            "prj_1",
+            "UI кнопка",
+            "",
+            TaskPriority.LOW,
+            TaskType.TASK,
+            1.0,
+            "u_1",
+            UserRole.DEVELOPER,
+        )
         svc.assign_task(t1.id, "dev_1", UserRole.TEAM_LEAD)
         svc.assign_task(t2.id, "dev_2", UserRole.TEAM_LEAD)
 

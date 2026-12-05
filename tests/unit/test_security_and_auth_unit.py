@@ -23,7 +23,7 @@ class TestSecurityCryptoUnit:
         min_pwd = "a1b2c3"
         max_pwd = "X" * 128
         h1, s1 = hash_password(min_pwd, iterations=1000)
-        h2, s2 = hash_password(min_pwd, iterations=1000)
+        _h2, s2 = hash_password(min_pwd, iterations=1000)
         h_max, s_max = hash_password(max_pwd, iterations=1000)
 
         assert len(h1) == 64 and len(s1) == 32

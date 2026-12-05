@@ -1,20 +1,22 @@
-import pytest
 from dataclasses import FrozenInstanceError
+
+import pytest
+
 from src.domain.contracts import (
-    UserRole,
     TaskPriority,
     TaskStatus,
     TaskType,
-    create_task,
-    transition_task_status,
-    log_work_time,
+    UserRole,
     assign_task,
+    create_task,
     is_wip_limit_exceeded,
+    log_work_time,
+    transition_task_status,
 )
 
 
 def test_immutability_frozen_task():
-    """Проверка строгой иммутабельности: прямая мутация объекта должна вызывать FrozenInstanceError."""
+    """Проверка иммутабельности: прямая мутация объекта вызывает FrozenInstanceError."""
     task = create_task(
         id="t-1",
         issue_key="TP-101",
