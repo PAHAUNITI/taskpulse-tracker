@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Стандарты кодирования
+    url: https://github.com/PAHAUNITI/taskpulse-tracker/blob/main/docs/CODING_STANDARDS.md
+    about: Правила оформления кода и архитектуры TaskPulse
+  - name: Метрики и оценка качества
+    url: https://github.com/PAHAUNITI/taskpulse-tracker/blob/main/docs/metrics/QUALITY_ASSESSMENT.md
+    about: Актуальные показатели сложности, покрытия и производительности
