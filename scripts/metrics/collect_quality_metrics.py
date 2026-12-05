@@ -22,9 +22,10 @@ import time
 import tokenize
 import tracemalloc
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 CODE_DIRS = [ROOT / "src", ROOT / "config"]
 TEST_DIR = ROOT / "tests"
+DEFAULT_METRICS_OUT = "docs/metrics/data/day12_metrics_snapshot.json"
 
 
 def iter_py_files(directories: list[Path]) -> list[Path]:
@@ -581,7 +582,11 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description="Сборщик метрик качества TaskPulse (День 12)")
-    parser.add_argument("--out", default="day12_metrics_snapshot.json", help="Путь к JSON отчёту")
+    parser.add_argument(
+        "--out",
+        default=DEFAULT_METRICS_OUT,
+        help="Путь к JSON отчёту (относительно корня репозитория или абсолютный)",
+    )
     parser.add_argument(
         "--ux-mode", choices=["before", "after"], default="before", help="Режим UX-сценариев"
     )
@@ -592,7 +597,9 @@ def main() -> None:
         "performance": benchmark_performance(),
         "ux_cli": measure_ux_cli_scenarios(ux_mode=args.ux_mode),
     }
-    out_path = ROOT / args.out
+    raw_out = Path(args.out)
+    out_path = raw_out if raw_out.is_absolute() else ROOT / raw_out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[+] Снимок метрик сохранен: {out_path}")
     print(f"    Файлов кода (src+config): {report['code']['prod_files_count']}")

@@ -19,7 +19,7 @@ import sys
 from typing import List, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHOTS_DIR = os.path.join(ROOT_DIR, "docs", "testing", "screenshots")
 os.makedirs(SHOTS_DIR, exist_ok=True)
 

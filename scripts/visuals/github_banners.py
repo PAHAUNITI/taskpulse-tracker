@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parents[2]
 ASSETS_DIR = ROOT_DIR / "docs" / "assets"
 ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -191,8 +191,6 @@ def draw_bottom_tagline(draw: ImageDraw.ImageDraw, center_x: int, y: int, scale:
     text = "issue tracker & kanban"
     tracking = max(1, int(1.2 * scale))
 
-    widths = [draw.textbbox((0, 0), ch, font=f_bot)[2] - draw.textbbox((0, 0), ch, font=f_bot)[0] for ch in text]
-    total_w = sum(widths) + tracking * (len(text) - 1)
     tb = draw.textbbox((0, 0), text, font=f_bot)
     th = tb[3] - tb[1]
 

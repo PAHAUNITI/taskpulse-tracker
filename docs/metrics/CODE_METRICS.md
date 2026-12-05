@@ -1,7 +1,7 @@
 # Метрики исходного кода проекта «TaskPulse» (`CODE_METRICS.md`)
 
 **Базовая точка замера:** ветка `main` (`1825fdb`)  
-**Инструменты анализа:** скрипт `collect_day12_metrics.py` (`ast`, `tokenize`), `ruff 0.17.6` (`--select C901 --config "lint.mccabe.max-complexity=1"`).
+**Инструменты анализа:** скрипт `scripts/metrics/collect_quality_metrics.py` (`ast`, `tokenize`), `ruff 0.17.6` (`--select C901 --config "lint.mccabe.max-complexity=1"`).
 
 ---
 

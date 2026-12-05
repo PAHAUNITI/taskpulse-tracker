@@ -64,7 +64,7 @@
 
 ## Качество в цифрах
 
-Показатели сняты инструментом [`collect_day12_metrics.py`](collect_day12_metrics.py) и зафиксированы в [`docs/metrics/QUALITY_ASSESSMENT.md`](docs/metrics/QUALITY_ASSESSMENT.md):
+Показатели сняты инструментом [`scripts/metrics/collect_quality_metrics.py`](scripts/metrics/collect_quality_metrics.py) и зафиксированы в [`docs/metrics/QUALITY_ASSESSMENT.md`](docs/metrics/QUALITY_ASSESSMENT.md):
 
 | Код и архитектура | Надёжность и тесты | Производительность | Эргономика CLI (UX) |
 | :--- | :--- | :--- | :--- |
@@ -186,10 +186,14 @@ taskpulse-tracker/
 ├── docs/
 │   ├── assets/                            # Фирменный Hero-баннер и Social Preview PNG
 │   ├── diagrams/                          # 10+ архитектурных диаграмм UML, IDEF0 и DFD
-│   ├── metrics/                           # Отчёты по метрикам качества ПО (День 12)
+│   ├── metrics/                           # Отчёты и JSON-снимки (data/) метрик качества (День 12)
 │   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–12)
 │   ├── requirements/                      # Спецификации FR-01..FR-12 и NFR-01..NFR-10
 │   └── testing/                           # Документация ручного, unit-тестирования и скриншоты
+├── scripts/
+│   ├── metrics/                           # Сборщик метрик качества (collect_quality_metrics.py)
+│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_12_report.py)
+│   └── visuals/                           # Генераторы диаграмм, скриншотов и баннеров GitHub
 ├── src/
 │   ├── app.py                             # Фасад приложения и DI-контейнер (TaskPulseApp)
 │   ├── main.py                            # Единая точка входа (CLI и E2E --demo)
@@ -199,7 +203,6 @@ taskpulse-tracker/
 │   ├── client/types/index.ts              # Каркас клиентских типов TypeScript
 │   └── server/api/routes.py               # Каркас будущих маршрутов API
 ├── tests/                                 # 77 автотестов (unit + интеграция + регрессия багов)
-├── collect_day12_metrics.py               # Скрипт воспроизводимого сбора метрик ПО
 ├── CONTRIBUTING.md                        # Правила разработки и верификации PR
 ├── LICENSE                                # Лицензия MIT
 ├── pyproject.toml                         # Конфигурация Ruff (line-length=100), pytest и coverage

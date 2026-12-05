@@ -506,7 +506,8 @@ def draw_communication_diagram(output_path):
 
 
 if __name__ == "__main__":
-    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "diagrams")
+    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    base = os.path.join(root_dir, "docs", "diagrams")
     draw_class_diagram(os.path.join(base, "class.png"))
     draw_component_diagram(os.path.join(base, "component.png"))
     draw_deployment_diagram(os.path.join(base, "deployment.png"))

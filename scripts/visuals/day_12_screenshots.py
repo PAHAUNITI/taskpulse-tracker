@@ -15,7 +15,7 @@ from typing import List
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parents[2]
 SHOTS_DIR = ROOT_DIR / "docs" / "testing" / "screenshots"
 SHOTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -242,7 +242,7 @@ def build_03_perf_benchmark(before: dict) -> None:
     draw.rounded_rectangle([(32, my), (width - 32, my + 60)], radius=8, fill=(236, 253, 245), outline=(16, 185, 129), width=2)
     draw.text(
         (52, my + 12),
-        f"Профилирование RAM (tracemalloc) на нагрузке 100 задач + 200 ворклогов + Burndown:",
+        "Профилирование RAM (tracemalloc) на нагрузке 100 задач + 200 ворклогов + Burndown:",
         fill=(6, 95, 70),
         font=f_lbl,
     )
@@ -355,8 +355,9 @@ def build_05_quality_improvements(before: dict, after: dict) -> None:
 
 
 def main() -> None:
-    before = json.loads((ROOT_DIR / "day12_metrics_snapshot.json").read_text(encoding="utf-8"))
-    after = json.loads((ROOT_DIR / "day12_metrics_after.json").read_text(encoding="utf-8"))
+    data_dir = ROOT_DIR / "docs" / "metrics" / "data"
+    before = json.loads((data_dir / "day12_metrics_snapshot.json").read_text(encoding="utf-8"))
+    after = json.loads((data_dir / "day12_metrics_after.json").read_text(encoding="utf-8"))
     build_01_code_metrics_ruff(before)
     build_02_pytest_coverage()
     build_03_perf_benchmark(before)

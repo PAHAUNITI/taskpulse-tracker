@@ -1,7 +1,7 @@
 # Отчёт об оценке производительности проекта «TaskPulse» (`PERFORMANCE_REPORT.md`)
 
 **Тестируемая сборка:** `TaskPulse v1.0.0` (`main` `1825fdb`)  
-**Среда замеров:** Windows 11 Pro (`10.0.26100`), Python `3.12.10` (единые условия, последовательный запуск через `collect_day12_metrics.py`, таймер `time.perf_counter()`, профилировщик памяти `tracemalloc`).
+**Среда замеров:** Windows 11 Pro (`10.0.26100`), Python `3.12.10` (единые условия, последовательный запуск через `scripts/metrics/collect_quality_metrics.py`, таймер `time.perf_counter()`, профилировщик памяти `tracemalloc`).
 
 ---
 

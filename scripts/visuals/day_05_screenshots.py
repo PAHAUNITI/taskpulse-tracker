@@ -9,7 +9,7 @@ import sys
 from typing import List
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIAGRAMS_DIR = os.path.join(ROOT_DIR, "docs", "diagrams")
 os.makedirs(DIAGRAMS_DIR, exist_ok=True)
 

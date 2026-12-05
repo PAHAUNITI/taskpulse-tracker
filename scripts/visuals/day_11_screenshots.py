@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import List
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parents[2]
 SHOTS_DIR = ROOT_DIR / "docs" / "testing" / "screenshots"
 SHOTS_DIR.mkdir(parents=True, exist_ok=True)
 
