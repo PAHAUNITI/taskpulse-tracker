@@ -96,3 +96,15 @@ class TestManualTestingFixesDay9:
             assert app.task_service._wip_limits[TaskStatus.CODE_REVIEW] == 0
         finally:
             app.shutdown()
+
+    def test_day12_cli_ux_task_and_transition_hints(self):
+        """День 12 (R-01): в 3.Статус и 4.Время выводятся доступные ключи и допустимые переходы."""
+        empty_res = _run_interactive("3\nTP-404\n2\n0\n")
+        assert empty_res.returncode == 0
+        assert "Доступные задачи: нет" in empty_res.stdout
+
+        guided_res = _run_interactive("2\nМетрика UX\n\n2\n3\nTP-101\n2\n4\nTP-101\n30\nОк\n0\n")
+        assert guided_res.returncode == 0
+        assert "Доступные задачи: TP-101 [BACKLOG]" in guided_res.stdout
+        assert "Текущий статус: BACKLOG | Допустимые переходы: TODO" in guided_res.stdout
+        assert "Доступные задачи: TP-101 [TODO]" in guided_res.stdout

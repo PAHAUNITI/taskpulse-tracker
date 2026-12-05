@@ -236,6 +236,29 @@ class TaskService:
         logger.info("Task assigned: key=%s assignee_id=%s", task.issue_key, assignee_id)
         return updated
 
+    @staticmethod
+    def _matches_filter(
+        task: Task,
+        status: Optional[TaskStatus],
+        priority: Optional[TaskPriority],
+        assignee_id: Optional[str],
+        clean_query: str,
+    ) -> bool:
+        """Проверяет соответствие одной задачи заданным параметрам поиска."""
+        if status is not None and task.status != status:
+            return False
+        if priority is not None and task.priority != priority:
+            return False
+        if assignee_id is not None and task.assignee_id != assignee_id:
+            return False
+        if not clean_query:
+            return True
+        return (
+            clean_query in task.title.lower()
+            or clean_query in (task.description or "").lower()
+            or clean_query in task.issue_key.lower()
+        )
+
     def filter_tasks(
         self,
         status: Optional[TaskStatus] = None,
@@ -243,23 +266,13 @@ class TaskService:
         assignee_id: Optional[str] = None,
         query: Optional[str] = None,
     ) -> List[Task]:
-        """Фильтрует задачи по статусу, приоритету, исполнителю и текстовому запросу."""
-        results = list(self._tasks.values())
-        if status is not None:
-            results = [t for t in results if t.status == status]
-        if priority is not None:
-            results = [t for t in results if t.priority == priority]
-        if assignee_id is not None:
-            results = [t for t in results if t.assignee_id == assignee_id]
-        if query:
-            q = query.strip().lower()
-            results = [
-                t for t in results
-                if q in t.title.lower()
-                or q in (t.description or "").lower()
-                or q in t.issue_key.lower()
-            ]
-        return results
+        """Фильтрует задачи за один линейный проход по всем активным критериям."""
+        clean_query = query.strip().lower() if query else ""
+        return [
+            t
+            for t in self._tasks.values()
+            if self._matches_filter(t, status, priority, assignee_id, clean_query)
+        ]
 
     def get_board(self) -> Dict[TaskStatus, List[Task]]:
         """Возвращает сгруппированные по колонкам задачи для отображения Канбан-доски."""

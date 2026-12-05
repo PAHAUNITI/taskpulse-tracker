@@ -6,10 +6,10 @@
 > **Руководитель практики:** Роман Владимирович  
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Day 11 Complete](https://img.shields.io/badge/Status-Day%2011%20Code%20Review%20%26%20Refactoring-success.svg)](#)
+[![Status: Day 12 Complete](https://img.shields.io/badge/Status-Day%2012%20Quality%20Metrics-success.svg)](#)
 [![Architecture: Facade + DI](https://img.shields.io/badge/Architecture-Facade%20%2B%20DI%20Container-blueviolet.svg)](#)
 [![Coding Standards: ECC](https://img.shields.io/badge/Standard-CODING__STANDARDS.md-orange.svg)](docs/CODING_STANDARDS.md)
-[![Tests: 75 Passed (95.1% Br)](https://img.shields.io/badge/Tests-75%20Passed%20(95.1%25%20Branches)-brightgreen.svg)](#)
+[![Tests: 77 Passed (96.0% Br)](https://img.shields.io/badge/Tests-77%20Passed%20(96.0%25%20Branches)-brightgreen.svg)](#)
 [![Ruff: 0 Errors](https://img.shields.io/badge/Ruff-0%20Errors-brightgreen.svg)](pyproject.toml)
 
 ---
@@ -82,7 +82,7 @@ python -m src.main --interactive
 ruff check src/ tests/ config/
 pytest -v --cov=src --cov-branch --cov-report=term-missing
 ```
-*Результат:* **Ruff: 0 errors (`All checks passed!`)**, **75 passed (`95.1%` branch coverage)**, CI настроено в [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
+*Результат:* **Ruff: 0 errors (`All checks passed!`)**, **77 passed (`96.0%` branch coverage)**, CI настроено в [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
 ---
 
@@ -111,6 +111,12 @@ taskpulse-tracker/
 │   │   ├── UNIT_TEST_REPORT.md            # Отчёт автоматических модульных тестов Дня 10 (UT-01..UT-20)
 │   │   ├── COVERAGE_REPORT.md             # Анализ покрытия Statements/Branches/Functions/Lines Дня 10
 │   │   └── screenshots/                   # Скриншоты ручного и автоматического тестирования и CI
+│   ├── metrics/                           # Оценка качества и метрики ПО (День 12)
+│   │   ├── METRICS_PLAN.md                # Выбор и обоснование 12 метрик (M-01..M-12)
+│   │   ├── CODE_METRICS.md                # LOC, CLOC, L_avg, сложность Маккейба V(G) и coupling
+│   │   ├── PERFORMANCE_REPORT.md          # 5 замеров операций и профилирование RAM (tracemalloc)
+│   │   ├── UX_REPORT.md                   # Оценка 3 UX-сценариев в CLI и эффект улучшений R-01
+│   │   └── QUALITY_ASSESSMENT.md          # PassRate/DRE/DD, сводная таблица, рекомендации До/После
 │   ├── diagrams/                          # Диаграммы UML, DFD/IDEF0 и скриншоты тестов/документации
 │   └── reports/                           # Официальные отчеты по дням практики (.docx)
 │       ├── day-1-report.docx              # Отчет за День 1
@@ -123,7 +129,8 @@ taskpulse-tracker/
 │       ├── day-8-report.docx              # Официальный отчет за День 8 (Стратегия и тест-кейсы)
 │       ├── day-9-report.docx              # Официальный отчет за День 9 (Ручное тестирование и фиксы)
 │       ├── day-10-report.docx             # Официальный отчет за День 10 (Автотесты и CI)
-│       └── day-11-report.docx             # Официальный отчет за День 11 (Инспекция кода и рефакторинг)
+│       ├── day-11-report.docx             # Официальный отчет за День 11 (Инспекция кода и рефакторинг)
+│       └── day-12-report.docx             # Официальный отчет за День 12 (Метрики качества ПО)
 ├── src/                                   # Исходный код программного комплекса
 │   ├── app.py                             # Фасад приложения и DI (TaskPulseApp)
 │   ├── main.py                            # Единая точка запуска (глобальный try/except/finally)
@@ -139,7 +146,7 @@ taskpulse-tracker/
 │       ├── contracts.py                   # Frozen dataclass сущности и чистые функции
 │       ├── exceptions.py                  # Иерархия DomainError (9 пользовательских классов)
 │       └── validators.py                  # Централизованные валидаторы типов, длин, форматов и границ
-├── tests/                                 # Автоматические тесты (75 тестов, 95.1% branch coverage)
+├── tests/                                 # Автоматические тесты (77 тестов, 96.0% branch coverage)
 │   ├── unit/                              # Изолированные unit-тесты Дня 10 (security, validators, tasks, analytics)
 │   │   ├── test_security_and_auth_unit.py
 │   │   ├── test_validation_and_tasks_unit.py
@@ -172,6 +179,7 @@ taskpulse-tracker/
 - [x] **День 9:** Ручное тестирование 20 тест-кейсов и 10 негативных проверок (`TEST_EXECUTION_REPORT.md`), оформление 5 реальных баг-репортов (`BUG_REPORTS.md`), исправление 4 приоритетных дефектов (`BUG-005`..`BUG-008`) в ветке `fix/manual-testing`, повторное тестирование и регрессия (`46 passed`, `90%` coverage).
 - [x] **День 10:** Настройка автоматизированного тестирования для Python (`pytest` + `pytest-cov`, `pyproject.toml`, `requirements-dev.txt`), 28 новых unit-прогонов в `tests/unit/` (74/74 `Passed`, `Statements: 95.0%`, `Branches: 93.8%`, `Functions: 98.8%`), отчёты `UNIT_TEST_REPORT.md` и `COVERAGE_REPORT.md`, настройка GitHub Actions CI (`.github/workflows/tests.yml`, прогон `#1` — `Success`) и проверка блокировки сбоя теста.
 - [x] **День 11:** Инспекция исходного кода по 32-пунктовому чек-листу (`CODE_REVIEW_CHECKLIST.md`), ручной и автоматический анализ `Ruff 0.17.6` (`CODE_REVIEW_REPORT.md`, выявлено `CR-01`..`CR-10` и `122` замечания), рефакторинг на ветке `refactor/code-quality` (`REFACTORING_REPORT.md`, конфиг, DRY `ensure_not_observer()`, удаление мёртвого кода и дублей, фикс `BUG-009`, PEP 8), настройка `[tool.ruff]` в `pyproject.toml` и CI, итоговый прогон: `Ruff 0 errors`, `75 passed` (`95.1%` branch coverage), `--demo PASS`.
+- [x] **День 12:** Оценка качества ПО по 12 метрикам (`docs/metrics/`: `METRICS_PLAN.md`, `CODE_METRICS.md`, `PERFORMANCE_REPORT.md`, `UX_REPORT.md`, `QUALITY_ASSESSMENT.md`) на ветке `analysis/quality-metrics`: измерены `LOC`/`CLOC`/`L_avg`, сложность Маккейба $V(G)$, `PassRate = 100%`, `DRE = 100%` (`9/9`), `DD = 5.63` деф./KLOC, 5 серий замеров скорости и RAM `tracemalloc`, 3 UX-сценария CLI; реализованы улучшения `R-01`..`R-03` (подсказки CLI, оптимизация `filter_tasks` со снижением пикового $V_{AST}(G)$ `9 -> 6`, уменьшение UX-шагов `-15.2%`), повторная проверка: `Ruff 0 errors`, `77 passed` (`96.0%` coverage).
 
 ---
 
