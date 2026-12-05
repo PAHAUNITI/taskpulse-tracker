@@ -1,11 +1,13 @@
 """
-Генератор брендированной графики для главной страницы GitHub TaskPulse:
-1. docs/assets/taskpulse-hero.png           (1280x360) — Hero-баннер в README.md
-2. docs/assets/taskpulse-social-preview.png (1280x640) — Обложка для GitHub Social Preview
+Генератор минималистичной брендированной графики для GitHub TaskPulse
+в эстетике матового студийного монохрома (референс: VISIOO / pixelstudio):
+1. docs/assets/taskpulse-hero.png           (1280x420) — минималистичный Hero-баннер в README
+2. docs/assets/taskpulse-social-preview.png (1280x640) — обложка для GitHub Social Preview
 """
 
+import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = ROOT_DIR / "docs" / "assets"
@@ -14,14 +16,14 @@ ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
 def get_font(style: str, size: int):
     font_map = {
-        "bold": "segoeuib.ttf",
-        "semibold": "seguisb.ttf",
-        "regular": "segoeui.ttf",
-        "mono": "consola.ttf",
-        "monobold": "consolab.ttf",
+        "gothic_bold": "GOTHICB.TTF",
+        "gothic": "GOTHIC.TTF",
+        "segoe_semi": "seguisb.ttf",
+        "segoe_bold": "segoeuib.ttf",
+        "segoe": "segoeui.ttf",
     }
     try:
-        return ImageFont.truetype(font_map.get(style, "segoeui.ttf"), size)
+        return ImageFont.truetype(font_map.get(style, "GOTHIC.TTF"), size)
     except Exception:
         fallback = "arialbd.ttf" if "bold" in style else "arial.ttf"
         try:
@@ -30,195 +32,207 @@ def get_font(style: str, size: int):
             return ImageFont.load_default()
 
 
-def draw_tech_grid(draw: ImageDraw.ImageDraw, width: int, height: int, step: int = 32) -> None:
-    for x in range(0, width, step):
-        draw.line([(x, 0), (x, height)], fill=(22, 33, 56), width=1)
-    for y in range(0, height, step):
-        draw.line([(0, y), (width, y)], fill=(22, 33, 56), width=1)
+def build_matte_grain_bg(width: int, height: int) -> Image.Image:
+    """Создает плавный студийный темно-графитовый градиент с деликатным пленочным зерном."""
+    # Генерируем гладкую карту освещения в низком разрешении и апскейлим бикубически (0 бандинга)
+    lw, lh = 160, 90
+    light_map = Image.new("RGB", (lw, lh))
+    px = light_map.load()
 
-    # Мягкие радиальные свечения (упрощённые многослойные полупрозрачные круги через alpha-композицию)
-    # Рисуются вызывающей стороной при необходимости
+    for y in range(lh):
+        ny = y / (lh - 1)
+        for x in range(lw):
+            nx = x / (lw - 1)
+            # Мягкий источник света сверху по центру + легкая виньетка к низу и краям
+            dx = (nx - 0.5) * 1.15
+            dy = (ny - 0.08) * 1.05
+            dist = math.sqrt(dx * dx + dy * dy)
+            glow = max(0.0, 1.0 - dist * 0.92) ** 1.7
+            # Базовый тон от #111112 по углам до #2E2E30 в зоне верхнего света
+            v = int(17 + 29 * glow)
+            px[x, y] = (v, v, min(255, v + 2))
 
+    bg = light_map.resize((width, height), Image.Resampling.BICUBIC)
 
-def apply_glow(base: Image.Image, center: tuple[int, int], radius: int, color: tuple[int, int, int]) -> Image.Image:
-    overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    odraw = ImageDraw.Draw(overlay)
-    cx, cy = center
-    steps = 18
-    for i in range(steps, 0, -1):
-        r = int(radius * (i / steps))
-        alpha = int(28 * (1 - i / (steps + 1)))
-        odraw.ellipse([(cx - r, cy - r), (cx + r, cy + r)], fill=(color[0], color[1], color[2], alpha))
-    return Image.alpha_composite(base.convert("RGBA"), overlay).convert("RGB")
-
-
-def draw_mini_kanban_card(draw: ImageDraw.ImageDraw, x0: int, y0: int, w: int, h: int) -> None:
-    f_mono_sm = get_font("mono", 12)
-    f_mono_b = get_font("monobold", 12)
-    f_lbl = get_font("semibold", 12)
-
-    draw.rounded_rectangle([(x0, y0), (x0 + w, y0 + h)], radius=12, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
-    draw.rectangle([(x0 + 1, y0 + 1), (x0 + w - 1, y0 + 32)], fill=(30, 41, 59))
-    draw.line([(x0, y0 + 32), (x0 + w, y0 + 32)], fill=(51, 65, 85), width=1)
-    draw.ellipse([(x0 + 14, y0 + 11), (x0 + 23, y0 + 20)], fill=(239, 68, 68))
-    draw.ellipse([(x0 + 29, y0 + 11), (x0 + 38, y0 + 20)], fill=(245, 158, 11))
-    draw.ellipse([(x0 + 44, y0 + 11), (x0 + 53, y0 + 20)], fill=(16, 185, 129))
-    draw.text((x0 + 68, y0 + 9), "taskpulse --board  [sprint-01]", fill=(148, 163, 184), font=f_mono_sm)
-
-    cols = [
-        ("TODO", (56, 189, 248), [("TP-102", "REST API", "6.0h"), ("TP-103", "CLI Hints", "3.5h")]),
-        ("IN PROGRESS", (245, 158, 11), [("TP-101", "PBKDF2 Auth", "WIP 1/3")]),
-        ("DONE", (16, 185, 129), [("TP-099", "Metrics CI", "100%"), ("TP-098", "Ruff Lint", "0 err")]),
-    ]
-    cw = (w - 40) // 3
-    for idx, (cname, accent, items) in enumerate(cols):
-        cx = x0 + 14 + idx * (cw + 6)
-        cy = y0 + 44
-        ch = h - 58
-        draw.rounded_rectangle([(cx, cy), (cx + cw, cy + ch)], radius=8, fill=(20, 30, 50), outline=(42, 56, 82))
-        draw.rounded_rectangle([(cx, cy), (cx + cw, cy + 4)], radius=2, fill=accent)
-        draw.text((cx + 8, cy + 10), cname, fill=accent, font=f_mono_b)
-
-        for j, (key, title, meta) in enumerate(items):
-            iy = cy + 34 + j * 82
-            draw.rounded_rectangle([(cx + 7, iy), (cx + cw - 7, iy + 72)], radius=6, fill=(30, 41, 59), outline=(51, 65, 85))
-            draw.text((cx + 12, iy + 8), key, fill=(148, 163, 184), font=f_mono_sm)
-            draw.text((cx + 12, iy + 26), title, fill=(241, 245, 249), font=f_lbl)
-            draw.text((cx + 12, iy + 46), meta, fill=accent, font=f_mono_sm)
+    # Тонкая монохромная зернистость (film grain) поверх матового фона
+    noise_gray = Image.effect_noise((width, height), 7.5)
+    noise_rgb = Image.merge("RGB", (noise_gray, noise_gray, noise_gray))
+    # Мягкое смешивание, чтобы шум ощущался как бумага/анодированный металл, без пестроты
+    bg = ImageChops.add_modulo(
+        bg,
+        Image.new("RGB", (width, height), (0, 0, 0)),
+    )
+    return Image.blend(bg, ImageChops.soft_light(bg, noise_rgb), 0.38)
 
 
-def build_hero_banner() -> None:
-    width, height = 1280, 360
-    img = Image.new("RGB", (width, height), (11, 17, 32))
-    draw = ImageDraw.Draw(img)
-    draw_tech_grid(draw, width, height, step=32)
+def draw_tracked_text_centered(
+    draw: ImageDraw.ImageDraw,
+    center_x: int,
+    y: int,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    fill: tuple[int, int, int] | tuple[int, int, int, int],
+    tracking: int = 0,
+) -> tuple[int, int, int, int]:
+    """Рисует текст с заданным межбуквенным интервалом (tracking) строго по центру center_x."""
+    widths = []
+    for ch in text:
+        bbox = draw.textbbox((0, 0), ch, font=font)
+        widths.append(bbox[2] - bbox[0])
+    total_w = sum(widths) + tracking * max(0, len(text) - 1)
+    start_x = int(center_x - total_w / 2)
+    cur_x = start_x
+    for i, ch in enumerate(text):
+        draw.text((cur_x, y), ch, font=font, fill=fill)
+        cur_x += widths[i] + tracking
+    return start_x, y, start_x + total_w, y
 
-    img = apply_glow(img, (200, 90), 280, (56, 189, 248))
-    img = apply_glow(img, (1080, 260), 260, (16, 185, 129))
-    draw = ImageDraw.Draw(img)
 
-    # Левая вертикальная акцентная линия
-    draw.rectangle([(0, 0), (6, height)], fill=(56, 189, 248))
-    draw.rectangle([(0, height // 2), (6, height)], fill=(16, 185, 129))
+def draw_wordmark_with_silver_fade(
+    canvas: Image.Image,
+    center_x: int,
+    center_y: int,
+    font_size: int,
+    tag_size: int,
+) -> None:
+    """Рисует центральный логотип TASKPULSE с переходом правой части в серебристый градиент + 'v1'."""
+    f_main = get_font("gothic_bold", font_size)
+    f_tag = get_font("gothic_bold", tag_size)
 
-    f_pill = get_font("monobold", 13)
-    f_h1 = get_font("bold", 54)
-    f_h1_sub = get_font("semibold", 30)
-    f_desc = get_font("regular", 18)
-    f_stat_val = get_font("monobold", 18)
-    f_stat_lbl = get_font("regular", 12)
+    word = "TASKPULSE"
+    tracking = max(1, int(font_size * 0.035))
 
-    # Верхний pill-бейдж с авто-подгонкой ширины
-    pill_text = "v1.0.0  •  PYTHON 3.12+  •  CLEAN ARCHITECTURE  •  FACADE + DI"
-    pb = draw.textbbox((0, 0), pill_text, font=f_pill)
-    pill_w = (pb[2] - pb[0]) + 32
-    draw.rounded_rectangle([(48, 34), (48 + pill_w, 62)], radius=14, fill=(22, 36, 60), outline=(56, 189, 248), width=1)
-    draw.text((64, 41), pill_text, fill=(125, 211, 252), font=f_pill)
+    # Расчёт точной геометрии слова в 1-канальной маске
+    mask_canvas = Image.new("L", canvas.size, 0)
+    mdraw = ImageDraw.Draw(mask_canvas)
 
-    # Заголовок и описание
-    draw.text((48, 76), "TaskPulse", fill=(248, 250, 252), font=f_h1)
-    draw.text((314, 98), "Issue Tracker & Kanban", fill=(56, 189, 248), font=f_h1_sub)
-    draw.text(
-        (48, 152),
-        "Легковесная система управления задачами, WIP-лимитами и Burndown-аналитикой",
-        fill=(148, 163, 184),
-        font=f_desc,
+    char_advances = []
+    for ch in word:
+        adv = mdraw.textlength(ch, font=f_main)
+        char_advances.append(adv)
+
+    total_w = sum(char_advances) + tracking * (len(word) - 1)
+    start_x = center_x - total_w / 2.0
+
+    # Определяем реальный вертикальный бокс шрифта для идеального центрирования по y
+    sample_bbox = mdraw.textbbox((0, 0), word, font=f_main)
+    text_h = sample_bbox[3] - sample_bbox[1]
+    top_y = int(center_y - text_h / 2 - sample_bbox[1])
+
+    cur_x = start_x
+    for ch, adv in zip(word, char_advances):
+        mdraw.text((cur_x, top_y), ch, font=f_main, fill=255)
+        cur_x += adv + tracking
+
+    # Добавляем аккуратную микро-метку "v1" сверху справа (в духе "TM" в референсе)
+    tag_text = "TM"
+    tag_x = int(start_x + total_w + font_size * 0.04)
+    tag_y = int(top_y + sample_bbox[1] - tag_size * 0.12)
+    mdraw.text((tag_x, tag_y), tag_text, font=f_tag, fill=255)
+
+    # Горизонтальный градиент заливки: TASK — плотно-белый, PULSE — плавно в матовый серебристо-серый
+    grad = Image.new("RGB", canvas.size, (244, 244, 246))
+    g_strip = Image.new("RGB", (canvas.width, 1))
+    gpx = g_strip.load()
+
+    fade_start_x = int(start_x + total_w * 0.42)
+    fade_end_x = int(start_x + total_w * 1.02)
+    for x in range(canvas.width):
+        if x <= fade_start_x:
+            c = 244
+        elif x >= fade_end_x:
+            c = 154
+        else:
+            t = (x - fade_start_x) / max(1, fade_end_x - fade_start_x)
+            # Плавная кубическая кривая перехода
+            t_smooth = t * t * (3 - 2 * t)
+            c = int(244 - (244 - 154) * t_smooth)
+        gpx[x, 0] = (c, c, min(255, c + 2))
+    grad = g_strip.resize(canvas.size, Image.Resampling.NEAREST)
+
+    canvas.paste(grad, (0, 0), mask_canvas)
+
+
+def draw_top_studio_mark(draw: ImageDraw.ImageDraw, center_x: int, y: int, scale: float = 1.0) -> None:
+    """Рисует верхний минимальный штамп: 'pahauniti  [эмблема]  taskpulse'."""
+    f_top = get_font("gothic", int(16 * scale))
+    color_txt = (132, 132, 138)
+    color_icon = (122, 122, 128)
+
+    left_txt = "pahauniti"
+    right_txt = "taskpulse"
+
+    w_left = draw.textlength(left_txt, font=f_top)
+    bbox = draw.textbbox((0, 0), left_txt, font=f_top)
+    th = bbox[3] - bbox[1]
+
+    icon_sz = int(16 * scale)
+    gap = int(12 * scale)
+    ix = int(center_x - icon_sz / 2)
+    iy = int(y + bbox[1] + (th - icon_sz) / 2 + 1)
+
+    # Геометрическая микро-эмблема (две смещенные рамки Kanban — чисто, без деталей)
+    stroke = max(1, int(2 * scale))
+    s_small = int(icon_sz * 0.72)
+    draw.rectangle([(ix, iy), (ix + s_small, iy + s_small)], outline=color_icon, width=stroke)
+    draw.rectangle(
+        [(ix + icon_sz - s_small, iy + icon_sz - s_small), (ix + icon_sz, iy + icon_sz)],
+        outline=color_icon,
+        width=stroke,
     )
 
-    # 4 карточки реальных метрик качества (подтверждённые на Дне 12)
-    stats = [
-        ("77 / 77", "100% Test Pass Rate", (16, 185, 129)),
-        ("96.0%", "Branch Coverage", (56, 189, 248)),
-        ("0 ERRORS", "Ruff Strict CI Gate", (129, 140, 248)),
-        ("8.4 ms • 125 KB", "100 Tasks & Peak RAM", (245, 158, 11)),
-    ]
-    sx = 48
-    sy = 216
-    card_w = 184
-    card_h = 96
-    for i, (val, lbl, accent) in enumerate(stats):
-        cx = sx + i * (card_w + 13)
-        draw.rounded_rectangle([(cx, sy), (cx + card_w, sy + card_h)], radius=10, fill=(18, 28, 48), outline=(51, 65, 85))
-        draw.rectangle([(cx + 12, sy), (cx + card_w - 12, sy + 3)], fill=accent)
-        draw.text((cx + 15, sy + 22), val, fill=(248, 250, 252), font=f_stat_val)
-        draw.text((cx + 15, sy + 56), lbl, fill=(148, 163, 184), font=f_stat_lbl)
-
-    # Мини-окно Kanban справа
-    draw_mini_kanban_card(draw, 848, 42, 388, 270)
-
-    out_path = ASSETS_DIR / "taskpulse-hero.png"
-    img.save(out_path)
-    print(f"[+] Сохранено ({width}x{height}): {out_path}")
+    draw.text((int(ix - gap - w_left), y), left_txt, font=f_top, fill=color_txt)
+    draw.text((int(ix + icon_sz + gap), y), right_txt, font=f_top, fill=color_txt)
 
 
-def build_social_preview() -> None:
-    width, height = 1280, 640
-    img = Image.new("RGB", (width, height), (11, 17, 32))
-    draw = ImageDraw.Draw(img)
-    draw_tech_grid(draw, width, height, step=40)
+def draw_bottom_tagline(draw: ImageDraw.ImageDraw, center_x: int, y: int, scale: float = 1.0) -> None:
+    """Рисует нижнюю подпись с тонкими горизонтальными линиями по краям."""
+    f_bot = get_font("gothic_bold", int(15 * scale))
+    text = "issue tracker & kanban"
+    tracking = max(1, int(1.2 * scale))
 
-    img = apply_glow(img, (260, 150), 380, (56, 189, 248))
-    img = apply_glow(img, (1020, 480), 340, (16, 185, 129))
-    draw = ImageDraw.Draw(img)
+    widths = [draw.textbbox((0, 0), ch, font=f_bot)[2] - draw.textbbox((0, 0), ch, font=f_bot)[0] for ch in text]
+    total_w = sum(widths) + tracking * (len(text) - 1)
+    tb = draw.textbbox((0, 0), text, font=f_bot)
+    th = tb[3] - tb[1]
 
-    # Внутренняя безопасная рамка
-    draw.rounded_rectangle([(32, 32), (width - 32, height - 32)], radius=20, fill=None, outline=(36, 50, 78), width=2)
-
-    f_pill = get_font("monobold", 15)
-    f_h1 = get_font("bold", 72)
-    f_sub = get_font("semibold", 30)
-    f_desc = get_font("regular", 21)
-    f_card_t = get_font("bold", 20)
-    f_card_b = get_font("regular", 15)
-    f_foot = get_font("monobold", 16)
-
-    sp_pill = "PYTHON 3.12+  •  CLEAN ARCHITECTURE  •  MIT"
-    spb = draw.textbbox((0, 0), sp_pill, font=f_pill)
-    draw.rounded_rectangle([(72, 68), (72 + (spb[2] - spb[0]) + 40, 102)], radius=17, fill=(22, 36, 60), outline=(56, 189, 248))
-    draw.text((92, 76), sp_pill, fill=(125, 211, 252), font=f_pill)
-
-    draw.text((72, 124), "TaskPulse", fill=(248, 250, 252), font=f_h1)
-    draw.text((435, 154), "Issue Tracker & Kanban", fill=(56, 189, 248), font=f_sub)
-    draw.text(
-        (72, 224),
-        "Лёгкий модульный трекер задач для командной разработки: PBKDF2-безопасность,\nстрогие WIP-лимиты Kanban, списание трудозатрат и Burndown-аналитика.",
-        fill=(148, 163, 184),
-        font=f_desc,
+    start_x, _, end_x, _ = draw_tracked_text_centered(
+        draw, center_x, y, text, f_bot, (226, 226, 230), tracking=tracking
     )
 
-    # 3 архитектурные карточки
-    modules = [
-        ("Auth & RBAC Security", "PBKDF2-HMAC-SHA256 (100k),\nсессионные токены и роли\nAdmin / Lead / Dev / Observer", (56, 189, 248)),
-        ("Kanban & WIP Engine", "Frozen dataclass сущности,\nматрица статусных переходов,\nжёсткий контроль WIP-лимитов", (16, 185, 129)),
-        ("Worklogs & Burndown", "Учёт времени в минутах,\nлинейный расчёт закрытия\nскоупа и остатка спринта", (245, 158, 11)),
-    ]
-    cw = 356
-    ch = 160
-    cy = 324
-    for i, (title, body, accent) in enumerate(modules):
-        cx = 72 + i * (cw + 34)
-        draw.rounded_rectangle([(cx, cy), (cx + cw, cy + ch)], radius=14, fill=(18, 28, 48), outline=(51, 65, 85), width=2)
-        draw.rectangle([(cx + 18, cy), (cx + cw - 18, cy + 4)], fill=accent)
-        draw.text((cx + 22, cy + 20), title, fill=(248, 250, 252), font=f_card_t)
-        draw.text((cx + 22, cy + 56), body, fill=(148, 163, 184), font=f_card_b)
+    line_y = int(y + tb[1] + th / 2 + 1)
+    line_len = int(46 * scale)
+    gap = int(16 * scale)
+    line_color = (158, 158, 164)
+    lw = max(1, int(1.2 * scale))
 
-    # Нижняя плашка качества
-    draw.rounded_rectangle([(72, 518), (width - 72, 578)], radius=12, fill=(16, 26, 44), outline=(30, 64, 58), width=2)
-    draw.text(
-        (98, 538),
-        "77/77 TESTS PASSED   |   96.0% BRANCH COVERAGE   |   RUFF 0 ERRORS   |   PEAK RAM 125 KB   |   CI ACTIVE",
-        fill=(52, 211, 153),
-        font=f_foot,
+    draw.line([(start_x - gap - line_len, line_y), (start_x - gap, line_y)], fill=line_color, width=lw)
+    draw.line([(end_x + gap, line_y), (end_x + gap + line_len, line_y)], fill=line_color, width=lw)
+
+
+def render_minimal_banner(width: int, height: int, out_path: Path) -> None:
+    scale = 1.0 if height <= 450 else 1.25
+    canvas = build_matte_grain_bg(width, height)
+    draw = ImageDraw.Draw(canvas)
+
+    draw_top_studio_mark(draw, width // 2, int(height * 0.085), scale=scale)
+    draw_wordmark_with_silver_fade(
+        canvas,
+        center_x=width // 2,
+        center_y=int(height * 0.50),
+        font_size=int(92 * scale),
+        tag_size=int(18 * scale),
     )
+    draw = ImageDraw.Draw(canvas)
+    draw_bottom_tagline(draw, width // 2, int(height * 0.865), scale=scale)
 
-    out_path = ASSETS_DIR / "taskpulse-social-preview.png"
-    img.save(out_path)
+    canvas.save(out_path, optimize=True)
     print(f"[+] Сохранено ({width}x{height}): {out_path}")
 
 
 def main() -> None:
-    build_hero_banner()
-    build_social_preview()
+    render_minimal_banner(1280, 420, ASSETS_DIR / "taskpulse-hero.png")
+    render_minimal_banner(1280, 640, ASSETS_DIR / "taskpulse-social-preview.png")
 
 
 if __name__ == "__main__":

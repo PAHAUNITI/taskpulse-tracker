@@ -11,22 +11,22 @@
 
 <p>
   <a href="https://github.com/PAHAUNITI/taskpulse-tracker/actions/workflows/tests.yml">
-    <img src="https://github.com/PAHAUNITI/taskpulse-tracker/actions/workflows/tests.yml/badge.svg" alt="GitHub Actions CI" />
+    <img src="https://github.com/PAHAUNITI/taskpulse-tracker/actions/workflows/tests.yml/badge.svg?style=flat-square" alt="GitHub Actions CI" />
   </a>
   <a href="pyproject.toml">
-    <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-38BDF8?style=flat-square&logo=python&logoColor=white" alt="Python 3.12" />
+    <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-27272A?style=flat-square&logo=python&logoColor=E4E4E7" alt="Python 3.12" />
   </a>
   <a href="docs/testing/UNIT_TEST_REPORT.md">
-    <img src="https://img.shields.io/badge/Tests-77%20Passed-10B981?style=flat-square&logo=pytest&logoColor=white" alt="77 Passed" />
+    <img src="https://img.shields.io/badge/Tests-77%20Passed-27272A?style=flat-square&logo=pytest&logoColor=E4E4E7" alt="77 Passed" />
   </a>
   <a href="docs/metrics/QUALITY_ASSESSMENT.md">
-    <img src="https://img.shields.io/badge/Coverage-96.0%25%20Branches-0EA5E9?style=flat-square" alt="Coverage 96.0%" />
+    <img src="https://img.shields.io/badge/Coverage-96.0%25%20Branches-27272A?style=flat-square" alt="Coverage 96.0%" />
   </a>
   <a href="pyproject.toml">
-    <img src="https://img.shields.io/badge/Ruff-0%20Errors-6366F1?style=flat-square&logo=ruff&logoColor=white" alt="Ruff 0 Errors" />
+    <img src="https://img.shields.io/badge/Ruff-0%20Errors-27272A?style=flat-square&logo=ruff&logoColor=E4E4E7" alt="Ruff 0 Errors" />
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-475569?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-MIT-18181B?style=flat-square" alt="MIT License" />
   </a>
 </p>
 
