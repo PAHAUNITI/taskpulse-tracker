@@ -2,18 +2,22 @@
 Сервис управления задачами (Task & Kanban Engine).
 """
 
-from dataclasses import replace
 from typing import Dict, List, Optional
+
 from src.domain.contracts import (
     Task,
     TaskPriority,
     TaskStatus,
     TaskType,
     UserRole,
-    VALID_STATUS_TRANSITIONS,
-    assign_task as assign_domain_task,
-    create_task as create_domain_task,
     is_wip_limit_exceeded,
+    transition_task_status,
+)
+from src.domain.contracts import (
+    assign_task as assign_domain_task,
+)
+from src.domain.contracts import (
+    create_task as create_domain_task,
 )
 from src.domain.exceptions import (
     InvalidStatusTransitionError,
@@ -22,12 +26,26 @@ from src.domain.exceptions import (
     ValidationError,
     WipLimitExceededError,
 )
-from src.domain.validators import require_non_empty_string, validate_number_range
+from src.domain.validators import (
+    ensure_not_observer,
+    require_non_empty_string,
+    validate_number_range,
+)
 from src.infrastructure.logger import get_logger
+
 from .validation import validate_task_input
 
-
 logger = get_logger("tasks")
+
+MIN_PROJECT_ID_LEN = 2
+MAX_PROJECT_ID_LEN = 64
+MIN_WIP_LIMIT = 0
+MAX_WIP_LIMIT = 100
+INITIAL_TASK_COUNTER = 100
+DEFAULT_WIP_LIMITS: Dict[TaskStatus, int] = {
+    TaskStatus.IN_PROGRESS: 3,
+    TaskStatus.CODE_REVIEW: 2,
+}
 
 
 class TaskService:
@@ -35,19 +53,28 @@ class TaskService:
 
     def __init__(self):
         self._tasks: Dict[str, Task] = {}
-        self._task_counter: int = 100
-        self._wip_limits: Dict[TaskStatus, int] = {
-            TaskStatus.IN_PROGRESS: 3,
-            TaskStatus.CODE_REVIEW: 2,
-        }
+        self._task_counter: int = INITIAL_TASK_COUNTER
+        self._wip_limits: Dict[TaskStatus, int] = dict(DEFAULT_WIP_LIMITS)
 
-    def set_wip_limit(self, status: TaskStatus, limit: int, actor_role: UserRole) -> None:
+    def set_wip_limit(
+        self, status: TaskStatus, limit: int, actor_role: UserRole
+    ) -> None:
         """Устанавливает лимит незавершенного производства (только Тимлид)."""
         if actor_role not in (UserRole.TEAM_LEAD, UserRole.ADMINISTRATOR):
-            raise PermissionDeniedError("Установка WIP-лимитов разрешена только Тимлиду.")
+            raise PermissionDeniedError(
+                "Установка WIP-лимитов разрешена только Тимлиду."
+            )
         if not isinstance(status, TaskStatus):
             raise ValidationError("Некорректный статус для WIP-лимита.")
-        valid_limit = int(validate_number_range(limit, "WIP-лимит", min_value=0, max_value=100, integer_only=True))
+        valid_limit = int(
+            validate_number_range(
+                limit,
+                "WIP-лимит",
+                min_value=MIN_WIP_LIMIT,
+                max_value=MAX_WIP_LIMIT,
+                integer_only=True,
+            )
+        )
         self._wip_limits[status] = valid_limit
 
     def create_task(
@@ -62,16 +89,28 @@ class TaskService:
         actor_role: UserRole,
     ) -> Task:
         """Создает задачу в бэклоге с автогенерацией уникального ключа TP-XXX."""
-        if actor_role == UserRole.OBSERVER:
-            logger.warning("Task creation denied for OBSERVER actor_id=%s", creator_id)
-            raise PermissionDeniedError("Наблюдатель не имеет прав на создание задач.")
+        ensure_not_observer(
+            actor_role,
+            "создание задач",
+            logger=logger,
+            log_context=f"actor_id={creator_id}",
+        )
 
-        if not isinstance(priority, TaskPriority) or not isinstance(task_type, TaskType):
+        if not isinstance(priority, TaskPriority) or not isinstance(
+            task_type, TaskType
+        ):
             raise ValidationError("Некорректный тип или приоритет задачи.")
 
         try:
-            clean_project = require_non_empty_string(project_id, "ID проекта", min_len=2, max_len=64)
-            clean_title, valid_hours, clean_desc = validate_task_input(title, estimated_hours, description)
+            clean_project = require_non_empty_string(
+                project_id,
+                "ID проекта",
+                min_len=MIN_PROJECT_ID_LEN,
+                max_len=MAX_PROJECT_ID_LEN,
+            )
+            clean_title, valid_hours, clean_desc = validate_task_input(
+                title, estimated_hours, description
+            )
         except ValidationError as err:
             logger.warning("Invalid task input: %s", err.message)
             raise
@@ -92,7 +131,12 @@ class TaskService:
             estimated_hours=valid_hours,
         )
         self._tasks[task_id] = task
-        logger.info("Task created: key=%s priority=%s est_min=%s", issue_key, priority.value, task.estimated_minutes)
+        logger.info(
+            "Task created: key=%s priority=%s est_min=%s",
+            issue_key,
+            priority.value,
+            task.estimated_minutes,
+        )
         return task
 
     def get_task(self, task_id: str) -> Task:
@@ -142,27 +186,42 @@ class TaskService:
                 f"(лимит: {limit}, текущих задач: {len(tasks_in_col)})."
             )
 
-    def move_task_status(self, task_id: str, new_status: TaskStatus, actor_role: UserRole) -> Task:
+    def move_task_status(
+        self, task_id: str, new_status: TaskStatus, actor_role: UserRole
+    ) -> Task:
         """Перемещает карточку задачи с проверкой допустимых переходов и WIP-лимитов."""
-        if actor_role == UserRole.OBSERVER:
-            logger.warning("Status transition denied for OBSERVER on task=%s", task_id)
-            raise PermissionDeniedError("Наблюдатель не имеет прав на смену статуса задачи.")
+        ensure_not_observer(
+            actor_role,
+            "смену статуса задачи",
+            logger=logger,
+            log_context=f"task={task_id}",
+        )
 
         task = self.find_task(task_id)
         if task.status == new_status:
             return task
 
-        allowed = VALID_STATUS_TRANSITIONS.get(task.status, set())
-        if new_status not in allowed:
-            logger.warning("Invalid transition on %s: %s -> %s", task.issue_key, task.status.value, new_status.value)
+        try:
+            updated = transition_task_status(task, new_status, actor_role)
+        except ValueError as err:
+            logger.warning(
+                "Invalid transition on %s: %s -> %s",
+                task.issue_key,
+                task.status.value,
+                new_status.value,
+            )
             raise InvalidStatusTransitionError(
                 f"Недопустимый переход из '{task.status.value}' в '{new_status.value}'."
-            )
+            ) from err
 
         self._ensure_wip_capacity(new_status)
-        updated = replace(task, status=new_status)
         self._tasks[task.id] = updated
-        logger.info("Task moved: key=%s %s -> %s", task.issue_key, task.status.value, new_status.value)
+        logger.info(
+            "Task moved: key=%s %s -> %s",
+            task.issue_key,
+            task.status.value,
+            new_status.value,
+        )
         return updated
 
     def assign_task(self, task_id: str, assignee_id: Optional[str], actor_role: UserRole) -> Task:

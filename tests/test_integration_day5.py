@@ -4,6 +4,7 @@
 """
 
 import pytest
+
 from config.settings import AppConfig
 from src.app import TaskPulseApp
 from src.domain.contracts import TaskPriority, TaskStatus, TaskType, UserRole
@@ -165,7 +166,9 @@ class TestAppIntegrationDay5:
     def test_additional_features(self, test_app: TaskPulseApp):
         """Проверка вспомогательных методов: назначение исполнителя, доска, фильтрация."""
         test_app.register_user("lead1", "lead1@test.local", "LeadPass1!", UserRole.TEAM_LEAD)
-        dev3_user = test_app.register_user("dev3", "dev3@test.local", "DevPass3!", UserRole.DEVELOPER)
+        dev3_user = test_app.register_user(
+            "dev3", "dev3@test.local", "DevPass3!", UserRole.DEVELOPER
+        )
         test_app.login("lead1", "LeadPass1!")
 
         task = test_app.create_ticket("p1", "Task Assignment", "Desc", estimated_hours=3.0)

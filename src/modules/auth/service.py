@@ -2,10 +2,10 @@
 Сервис аутентификации и авторизации пользователей (RBAC).
 """
 
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional, Set
-import secrets
 
 from src.domain.contracts import User, UserRole
 from src.domain.exceptions import (
@@ -21,10 +21,18 @@ from src.domain.validators import (
     validate_password_strength,
 )
 from src.infrastructure.logger import get_logger
+
 from .security import hash_password, verify_password
 
-
 logger = get_logger("auth")
+
+MIN_USER_ID_LEN = 2
+MAX_USER_ID_LEN = 64
+MIN_USERNAME_LEN = 3
+MAX_USERNAME_LEN = 50
+DEFAULT_PBKDF2_ITERATIONS = 100_000
+DEFAULT_SESSION_EXPIRY_MINUTES = 1440
+SESSION_TOKEN_BYTES = 24
 
 
 @dataclass(frozen=True)
@@ -35,7 +43,7 @@ class UserCredentials:
     password_hash: str
     salt: str
     role: UserRole
-    iterations: int = 100000
+    iterations: int = DEFAULT_PBKDF2_ITERATIONS
 
 
 @dataclass(frozen=True)
@@ -69,12 +77,18 @@ class AuthService:
     def _ensure_unique_user(self, clean_username: str, clean_email: str) -> None:
         """Проверяет отсутствие конфликта уникальности логина и email."""
         if clean_username in self._users:
-            logger.warning("Registration conflict: duplicate username '%s'", clean_username)
-            raise ConflictError(f"Пользователь с именем '{clean_username}' уже существует.")
+            logger.warning(
+                "Registration conflict: duplicate username '%s'", clean_username
+            )
+            raise ConflictError(
+                f"Пользователь с именем '{clean_username}' уже существует."
+            )
 
         if any(creds.email == clean_email for creds in self._users.values()):
             logger.warning("Registration conflict: duplicate email '%s'", clean_email)
-            raise ConflictError(f"Пользователь с email '{clean_email}' уже существует.")
+            raise ConflictError(
+                f"Пользователь с email '{clean_email}' уже существует."
+            )
 
     def register_user(
         self,
@@ -83,13 +97,23 @@ class AuthService:
         email: str,
         password: str,
         role: UserRole = UserRole.DEVELOPER,
-        iterations: int = 100000,
+        iterations: int = DEFAULT_PBKDF2_ITERATIONS,
     ) -> User:
-        """Регистрирует нового пользователя с валидацией, нормализацией и хэшированием."""
-        clean_id = require_non_empty_string(user_id, "ID пользователя", min_len=2, max_len=64)
-        clean_username = require_non_empty_string(username, "Имя пользователя", min_len=3, max_len=50)
+        """Регистрирует пользователя с валидацией, нормализацией и хэшированием."""
+        clean_id = require_non_empty_string(
+            user_id,
+            "ID пользователя",
+            min_len=MIN_USER_ID_LEN,
+            max_len=MAX_USER_ID_LEN,
+        )
+        clean_username = require_non_empty_string(
+            username,
+            "Имя пользователя",
+            min_len=MIN_USERNAME_LEN,
+            max_len=MAX_USERNAME_LEN,
+        )
         clean_email = validate_email_address(email)
-        valid_password = validate_password_strength(password, min_len=6, max_len=128)
+        valid_password = validate_password_strength(password)
         if not isinstance(role, UserRole):
             raise ValidationError("Некорректная роль пользователя.")
 
@@ -106,12 +130,24 @@ class AuthService:
             iterations=iterations,
         )
         self._users[clean_username] = creds
-        logger.info("User registered: id=%s username=%s role=%s", clean_id, clean_username, role.value)
+        logger.info(
+            "User registered: id=%s username=%s role=%s",
+            clean_id,
+            clean_username,
+            role.value,
+        )
         return self._to_user(creds)
 
-    def authenticate(self, username: str, password: str, expiry_minutes: int = 1440) -> AuthSession:
+    def authenticate(
+        self,
+        username: str,
+        password: str,
+        expiry_minutes: int = DEFAULT_SESSION_EXPIRY_MINUTES,
+    ) -> AuthSession:
         """Проверяет учетные данные и генерирует сессионный токен."""
-        clean_username = require_non_empty_string(username, "Логин", min_len=1, max_len=50)
+        clean_username = require_non_empty_string(
+            username, "Логин", min_len=1, max_len=MAX_USERNAME_LEN
+        )
         if not isinstance(password, str) or not password.strip():
             raise ValidationError("Пароль не может быть пустым.")
 
@@ -120,11 +156,15 @@ class AuthService:
             logger.warning("Authentication failed: unknown user '%s'", clean_username)
             raise AuthenticationError("Пользователь с указанным логином не найден.")
 
-        if not verify_password(password, creds.password_hash, creds.salt, iterations=creds.iterations):
-            logger.warning("Authentication failed: wrong password for '%s'", clean_username)
+        if not verify_password(
+            password, creds.password_hash, creds.salt, iterations=creds.iterations
+        ):
+            logger.warning(
+                "Authentication failed: wrong password for '%s'", clean_username
+            )
             raise AuthenticationError("Неверный пароль пользователя.")
 
-        token = secrets.token_hex(24)
+        token = secrets.token_hex(SESSION_TOKEN_BYTES)
         now = datetime.now(timezone.utc)
         session = AuthSession(
             token=token,
@@ -166,7 +206,11 @@ class AuthService:
     def verify_role_access(self, role: UserRole, allowed_roles: Set[UserRole]) -> None:
         """Проверяет соответствие роли запрашиваемому уровню доступа."""
         if role not in allowed_roles:
-            logger.warning("Access denied: role=%s required=%s", role.value, [r.value for r in allowed_roles])
+            allowed_names = [r.value for r in allowed_roles]
+            logger.warning(
+                "Access denied: role=%s required=%s", role.value, allowed_names
+            )
             raise PermissionDeniedError(
-                f"Доступ запрещен для роли {role.value}. Требуется одна из: {[r.value for r in allowed_roles]}"
+                f"Доступ запрещен для роли {role.value}. "
+                f"Требуется одна из: {allowed_names}"
             )

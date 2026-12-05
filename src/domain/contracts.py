@@ -4,9 +4,9 @@ Enforces strict immutability (frozen dataclasses) and Pure Functions (ECC Standa
 """
 
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
-from datetime import datetime, timezone
 
 
 class UserRole(str, Enum):

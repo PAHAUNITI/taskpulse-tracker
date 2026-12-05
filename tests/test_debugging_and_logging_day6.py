@@ -5,6 +5,7 @@
 """
 
 import logging
+
 import pytest
 
 from config.settings import AppConfig
@@ -17,7 +18,7 @@ from src.domain.contracts import (
     UserRole,
 )
 from src.domain.exceptions import AuthenticationError, ConflictError, NotFoundError, ValidationError
-from src.infrastructure.logger import configure_logging, get_logger, sanitize_log_text
+from src.infrastructure.logger import get_logger, sanitize_log_text
 
 
 @pytest.fixture
@@ -44,7 +45,9 @@ class TestBugFixesDay6:
         app, _ = isolated_app
 
         # Логин с пробелами по краям должен нормализоваться, email переводиться в lower
-        user = app.register_user("  pavel_dev  ", "  Pavel@TaskPulse.IO ", "StrongPass1!", UserRole.DEVELOPER)
+        user = app.register_user(
+            "  pavel_dev  ", "  Pavel@TaskPulse.IO ", "StrongPass1!", UserRole.DEVELOPER
+        )
         assert user.username == "pavel_dev"
         assert user.email == "pavel@taskpulse.io"
 
@@ -129,7 +132,7 @@ class TestBugFixesDay6:
             app.log_spent_time(task.id, True, "bool test")  # type: ignore
 
     def test_bug_004_assign_nonexistent_user_and_cli_resilience(self, isolated_app, monkeypatch):
-        """BUG-004: запрет назначения несуществующего исполнителя и устойчивость CLI к OverflowError."""
+        """BUG-004: отказ назначения призрака и защита CLI от OverflowError."""
         app, _ = isolated_app
         dev = app.register_user("dev_real", "real@test.local", "ValidPass123", UserRole.DEVELOPER)
         app.login("dev_real", "ValidPass123")
@@ -201,7 +204,10 @@ class TestLoggingSystemDay6:
 
     def test_sanitize_log_text_helper(self):
         """Проверка фильтрации различных форматов секретов."""
-        raw = "Login failed: username=pavel password='TopSecret123' api_key: secret_val_99 token=0123456789abcdef0123456789abcdef"
+        raw = (
+            "Login failed: username=pavel password='TopSecret123' "
+            "api_key: secret_val_99 token=0123456789abcdef0123456789abcdef"
+        )
         cleaned = sanitize_log_text(raw)
         assert "TopSecret123" not in cleaned
         assert "secret_val_99" not in cleaned

@@ -6,11 +6,12 @@
 """
 
 import logging
+
 import pytest
 
 from config.settings import AppConfig
 from src.app import TaskPulseApp
-from src.domain.contracts import TaskPriority, TaskStatus, TaskType, UserRole
+from src.domain.contracts import TaskStatus, UserRole
 from src.domain.exceptions import (
     AuthenticationError,
     BusinessRuleError,
@@ -175,8 +176,10 @@ class TestExceptionsAndValidationDay7:
         assert exc_info.value.error_code == "STORAGE_ERROR"
         assert "existing_dir" not in exc_info.value.user_message
 
-    def test_scenario_8_artificial_exception_global_handler_and_finally(self, monkeypatch, tmp_path, capsys):
-        """Сценарий 8: Искусственно вызванное исключение перехватывается глобально с маскировкой деталей и очисткой ресурсов."""
+    def test_scenario_8_artificial_exception_global_handler_and_finally(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """Сценарий 8: Искусственное исключение ловится глобально с маскировкой и cleanup."""
         log_path = tmp_path / "global_err.log"
         monkeypatch.setenv("LOG_FILE", str(log_path))
 

@@ -3,6 +3,7 @@
 """
 
 from typing import Any, Dict, List
+
 from src.domain.contracts import Task, TaskStatus, Worklog
 from src.domain.validators import validate_number_range
 
@@ -24,7 +25,11 @@ def calculate_user_total_hours(worklogs: List[Worklog], user_id: str) -> float:
 def calculate_sprint_burndown(tasks: List[Task], capacity_hours: float) -> Dict[str, Any]:
     """Рассчитывает сводные аналитические метрики спринта и данные Burndown."""
     safe_capacity = round(
-        float(validate_number_range(capacity_hours, "Емкость команды", min_value=0.0, max_value=10000.0)),
+        float(
+            validate_number_range(
+                capacity_hours, "Емкость команды", min_value=0.0, max_value=10000.0
+            )
+        ),
         2,
     )
     total_estimated_min = sum(t.estimated_minutes for t in tasks)

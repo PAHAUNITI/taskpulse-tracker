@@ -6,10 +6,11 @@
 > **Руководитель практики:** Роман Владимирович  
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Day 10 Complete](https://img.shields.io/badge/Status-Day%2010%20Automated%20Tests%20%26%20CI-success.svg)](#)
+[![Status: Day 11 Complete](https://img.shields.io/badge/Status-Day%2011%20Code%20Review%20%26%20Refactoring-success.svg)](#)
 [![Architecture: Facade + DI](https://img.shields.io/badge/Architecture-Facade%20%2B%20DI%20Container-blueviolet.svg)](#)
 [![Coding Standards: ECC](https://img.shields.io/badge/Standard-CODING__STANDARDS.md-orange.svg)](docs/CODING_STANDARDS.md)
-[![Tests: 74 Passed (95% Stmts)](https://img.shields.io/badge/Tests-74%20Passed%20(95.0%25%20Stmts%20%7C%2093.8%25%20Br)-brightgreen.svg)](#)
+[![Tests: 75 Passed (95.1% Br)](https://img.shields.io/badge/Tests-75%20Passed%20(95.1%25%20Branches)-brightgreen.svg)](#)
+[![Ruff: 0 Errors](https://img.shields.io/badge/Ruff-0%20Errors-brightgreen.svg)](pyproject.toml)
 
 ---
 
@@ -76,11 +77,12 @@ python -m src.main --demo
 python -m src.main --interactive
 ```
 
-### 3. Автоматизированные тесты и CI (`pytest` + `pytest-cov`):
+### 3. Автоматизированные тесты, статический анализ и CI (`ruff` + `pytest` + `pytest-cov`):
 ```bash
+ruff check src/ tests/ config/
 pytest -v --cov=src --cov-branch --cov-report=term-missing
 ```
-*Результат:* **74 passed (`Statements: 95.0%`, `Branches: 93.8%`, `Functions: 98.8%`, `Lines: 95.0%`)**, CI настроено в `.github/workflows/tests.yml`.
+*Результат:* **Ruff: 0 errors (`All checks passed!`)**, **75 passed (`95.1%` branch coverage)**, CI настроено в [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
 ---
 
@@ -94,6 +96,9 @@ taskpulse-tracker/
 │   └── settings.py                        # Модуль загрузки настроек (AppConfig + LOG_FILE)
 ├── docs/                                  # Проектная документация и отчеты
 │   ├── CODING_STANDARDS.md                # Официальный стандарт кодирования проекта
+│   ├── CODE_REVIEW_CHECKLIST.md           # Чек-лист инспекции исходного кода (32 пункта, День 11)
+│   ├── CODE_REVIEW_REPORT.md              # Отчёт о Code Review и анализе Ruff (CR-01..CR-10)
+│   ├── REFACTORING_REPORT.md              # Отчёт о рефакторинге и сравнении До/После (День 11)
 │   ├── requirements/                      # Спецификация требований (functional.md, non-functional.md)
 │   ├── testing/                           # Документация и результаты тестирования (Дни 8–10)
 │   │   ├── TEST_STRATEGY.md               # Стратегия тестирования (реальный скоуп CLI/ядра и исключения)
@@ -117,7 +122,8 @@ taskpulse-tracker/
 │       ├── day-7-report.docx              # Отчет за День 7 (Исключения и валидация)
 │       ├── day-8-report.docx              # Официальный отчет за День 8 (Стратегия и тест-кейсы)
 │       ├── day-9-report.docx              # Официальный отчет за День 9 (Ручное тестирование и фиксы)
-│       └── day-10-report.docx             # Официальный отчет за День 10 (Автотесты и CI)
+│       ├── day-10-report.docx             # Официальный отчет за День 10 (Автотесты и CI)
+│       └── day-11-report.docx             # Официальный отчет за День 11 (Инспекция кода и рефакторинг)
 ├── src/                                   # Исходный код программного комплекса
 │   ├── app.py                             # Фасад приложения и DI (TaskPulseApp)
 │   ├── main.py                            # Единая точка запуска (глобальный try/except/finally)
@@ -133,7 +139,7 @@ taskpulse-tracker/
 │       ├── contracts.py                   # Frozen dataclass сущности и чистые функции
 │       ├── exceptions.py                  # Иерархия DomainError (9 пользовательских классов)
 │       └── validators.py                  # Централизованные валидаторы типов, длин, форматов и границ
-├── tests/                                 # Автоматические тесты (74 теста, 94.8% coverage)
+├── tests/                                 # Автоматические тесты (75 тестов, 95.1% branch coverage)
 │   ├── unit/                              # Изолированные unit-тесты Дня 10 (security, validators, tasks, analytics)
 │   │   ├── test_security_and_auth_unit.py
 │   │   ├── test_validation_and_tasks_unit.py
@@ -143,10 +149,10 @@ taskpulse-tracker/
 │   ├── test_integration_day5.py           # 8 тестов сквозной интеграции и CLI
 │   ├── test_debugging_and_logging_day6.py # 7 тестов отладки багов и системы логирования
 │   ├── test_exceptions_and_validation_day7.py # 9 тестов исключений и граничной валидации
-│   └── test_manual_fixes_day9.py          # 4 регрессионных теста исправлений Дня 9 (BUG-005..008)
+│   └── test_manual_fixes_day9.py          # 5 регрессионных тестов исправлений Дней 9 и 11 (BUG-005..009)
 ├── .gitignore                             # Настройки исключений Git (включая *.log)
-├── pyproject.toml                         # Конфигурация pytest и branch coverage (День 10)
-├── requirements-dev.txt                   # Зависимости тестовой среды и генераторов отчетов
+├── pyproject.toml                         # Конфигурация Ruff, pytest и branch coverage (Дни 10–11)
+├── requirements-dev.txt                   # Зависимости тестовой среды, Ruff и генераторов отчетов
 ├── docker-compose.yml                     # Сценарий оркестрации контейнеров
 └── README.md                              # Главный файл документации репозитория
 ```
@@ -165,6 +171,7 @@ taskpulse-tracker/
 - [x] **День 8:** Стратегия тестирования (`TEST_STRATEGY.md`), 16 тестовых сценариев (`TEST_SCENARIOS.md`), 20 воспроизводимых тест-кейсов (`TEST_CASES.md`), применение 4 методов тест-дизайна (`TEST_DESIGN.md`), матрица трассируемости и честный расчёт покрытия функциональных требований — 75.0% (`9/12` FR) в `TRACEABILITY_MATRIX.md`, подготовка тестовой среды к Дню 9.
 - [x] **День 9:** Ручное тестирование 20 тест-кейсов и 10 негативных проверок (`TEST_EXECUTION_REPORT.md`), оформление 5 реальных баг-репортов (`BUG_REPORTS.md`), исправление 4 приоритетных дефектов (`BUG-005`..`BUG-008`) в ветке `fix/manual-testing`, повторное тестирование и регрессия (`46 passed`, `90%` coverage).
 - [x] **День 10:** Настройка автоматизированного тестирования для Python (`pytest` + `pytest-cov`, `pyproject.toml`, `requirements-dev.txt`), 28 новых unit-прогонов в `tests/unit/` (74/74 `Passed`, `Statements: 95.0%`, `Branches: 93.8%`, `Functions: 98.8%`), отчёты `UNIT_TEST_REPORT.md` и `COVERAGE_REPORT.md`, настройка GitHub Actions CI (`.github/workflows/tests.yml`, прогон `#1` — `Success`) и проверка блокировки сбоя теста.
+- [x] **День 11:** Инспекция исходного кода по 32-пунктовому чек-листу (`CODE_REVIEW_CHECKLIST.md`), ручной и автоматический анализ `Ruff 0.17.6` (`CODE_REVIEW_REPORT.md`, выявлено `CR-01`..`CR-10` и `122` замечания), рефакторинг на ветке `refactor/code-quality` (`REFACTORING_REPORT.md`, конфиг, DRY `ensure_not_observer()`, удаление мёртвого кода и дублей, фикс `BUG-009`, PEP 8), настройка `[tool.ruff]` в `pyproject.toml` и CI, итоговый прогон: `Ruff 0 errors`, `75 passed` (`95.1%` branch coverage), `--demo PASS`.
 
 ---
 

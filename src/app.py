@@ -4,8 +4,8 @@
 """
 
 import logging
-from typing import Any, Dict, List, Optional
 import uuid
+from typing import Any, Dict, List, Optional
 
 from config.settings import AppConfig, load_config
 from src.domain.contracts import (
@@ -22,7 +22,6 @@ from src.infrastructure.logger import close_logging, configure_logging, get_logg
 from src.modules.auth import AuthService, AuthSession
 from src.modules.tasks import TaskService
 from src.modules.time_tracking import TimeTrackingService, calculate_sprint_burndown
-
 
 logger = get_logger("app")
 
@@ -47,7 +46,9 @@ class TaskPulseApp:
 
         self.auth_service: AuthService = auth_service or AuthService()
         self.task_service: TaskService = task_service or TaskService()
-        self.time_service: TimeTrackingService = time_service or TimeTrackingService(self.task_service)
+        self.time_service: TimeTrackingService = (
+            time_service or TimeTrackingService(self.task_service)
+        )
 
         self._current_user: Optional[User] = None
         self._current_session: Optional[AuthSession] = None
@@ -62,8 +63,13 @@ class TaskPulseApp:
     def _configure_kanban_limits(self) -> None:
         """Применяет системные лимиты незавершенного производства (WIP) из конфигурации."""
         limit = self.config.wip_limit_default
-        self.task_service.set_wip_limit(TaskStatus.IN_PROGRESS, limit, UserRole.ADMINISTRATOR)
-        self.task_service.set_wip_limit(TaskStatus.CODE_REVIEW, max(1, limit - 1), UserRole.ADMINISTRATOR)
+        code_review_limit = max(1, limit - 1) if limit > 0 else 0
+        self.task_service.set_wip_limit(
+            TaskStatus.IN_PROGRESS, limit, UserRole.ADMINISTRATOR
+        )
+        self.task_service.set_wip_limit(
+            TaskStatus.CODE_REVIEW, code_review_limit, UserRole.ADMINISTRATOR
+        )
 
     @property
     def current_user(self) -> Optional[User]:
@@ -167,9 +173,14 @@ class TaskPulseApp:
             try:
                 self.auth_service.get_user(assignee_id)
             except (NotFoundError, ValidationError) as err:
-                logger.warning("Cannot assign task=%s: unknown assignee_id='%s'", task_id, assignee_id)
+                logger.warning(
+                    "Cannot assign task=%s: unknown assignee_id='%s'",
+                    task_id,
+                    assignee_id,
+                )
                 raise NotFoundError(
-                    f"Невозможно назначить задачу: пользователь '{assignee_id}' не зарегистрирован.",
+                    f"Невозможно назначить задачу: пользователь '{assignee_id}' "
+                    "не зарегистрирован.",
                     details={"task_id": task_id, "assignee_id": assignee_id},
                 ) from err
         return self.task_service.assign_task(task_id, assignee_id, user.role)

@@ -4,36 +4,52 @@
 
 import hashlib
 import os
-import re
 import secrets
 from typing import Tuple
 
+from src.domain.exceptions import ValidationError
+from src.domain.validators import validate_email_address
 
-def hash_password(password: str, iterations: int = 100000) -> Tuple[str, str]:
+MIN_PASSWORD_LEN = 6
+MAX_PASSWORD_LEN = 128
+SALT_LENGTH_BYTES = 16
+DEFAULT_PBKDF2_ROUNDS = 100_000
+
+
+def hash_password(
+    password: str, iterations: int = DEFAULT_PBKDF2_ROUNDS
+) -> Tuple[str, str]:
     """
-    Формирует криптостойкий хэш пароля с использованием алгоритма PBKDF2-HMAC-SHA256 и случайной соли.
-    
+    Формирует криптостойкий хэш пароля по PBKDF2-HMAC-SHA256 и случайной соли.
+
     Args:
         password: Сырой пароль пользователя.
         iterations: Число итераций хэширования.
-        
+
     Returns:
         Кортеж (хэш_пароля_hex, соль_hex).
     """
     if not isinstance(password, str) or not password.strip():
         raise ValueError("Пароль не может быть пустым или состоять только из пробелов.")
 
-    if len(password) < 6 or len(password) > 128:
-        raise ValueError("Пароль должен содержать от 6 до 128 символов.")
-    
-    salt = os.urandom(16)
+    if len(password) < MIN_PASSWORD_LEN or len(password) > MAX_PASSWORD_LEN:
+        raise ValueError(
+            f"Пароль должен содержать от {MIN_PASSWORD_LEN} до {MAX_PASSWORD_LEN} символов."
+        )
+
+    salt = os.urandom(SALT_LENGTH_BYTES)
     key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     return key.hex(), salt.hex()
 
 
-def verify_password(password: str, password_hash_hex: str, salt_hex: str, iterations: int = 100000) -> bool:
+def verify_password(
+    password: str,
+    password_hash_hex: str,
+    salt_hex: str,
+    iterations: int = DEFAULT_PBKDF2_ROUNDS,
+) -> bool:
     """
-    Проверяет пароль на соответствие сохраненному хэшу с постоянным временем сравнения (anti-timing attack).
+    Проверяет пароль на соответствие сохраненному хэшу с защитой от timing-атак.
     """
     try:
         salt = bytes.fromhex(salt_hex)
@@ -44,8 +60,9 @@ def verify_password(password: str, password_hash_hex: str, salt_hex: str, iterat
 
 
 def validate_email_format(email: str) -> bool:
-    """Проверяет корректность формата адреса электронной почты."""
-    if not isinstance(email, str) or not email.strip():
+    """Проверяет формат адреса электронной почты через единый доменный валидатор."""
+    try:
+        validate_email_address(email)
+        return True
+    except ValidationError:
         return False
-    pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
-    return bool(re.match(pattern, email.strip()))

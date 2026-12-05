@@ -5,12 +5,11 @@
 """
 
 import logging
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Optional
 
 from src.domain.exceptions import StorageError
-
 
 DEFAULT_LOG_FILE = "application.log"
 LOG_FORMAT = "%(asctime)s %(levelname)s [%(name)s] %(message)s"
