@@ -217,12 +217,13 @@ taskpulse-tracker/
 │   ├── RELEASE_NOTES.md                   # Заметки к релизу v1.0.0 и локальный запуск
 │   ├── TROUBLESHOOTING.md                 # Справочник типовых ошибок и способов устранения
 │   ├── USER_GUIDE.md                      # Руководство пользователя с ЦА и сценариями CLI
-│   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–14)
+│   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–15)
 │   ├── requirements/                      # Спецификации FR-01..FR-12 и NFR-01..NFR-10
 │   └── testing/                           # Документация ручного, unit-тестирования и скриншоты
+├── presentation/                          # Материалы защиты (PPTX/PDF, Speech.docx, Defense_Questions.docx)
 ├── scripts/
 │   ├── metrics/                           # Сборщик метрик качества (collect_quality_metrics.py)
-│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_14_report.py)
+│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_15_report.py)
 │   └── visuals/                           # Генераторы диаграмм, скриншотов и баннеров GitHub
 ├── src/
 │   ├── app.py                             # Фасад приложения и DI-контейнер (TaskPulseApp)
@@ -244,7 +245,7 @@ taskpulse-tracker/
 </details>
 
 <details>
-<summary><b>Хронология производственной практики (Дни 1–14)</b></summary>
+<summary><b>Хронология производственной практики (Дни 1–15)</b></summary>
 
 - [x] **День 1:** Анализ предметной области, ролевая модель, спецификация MVP (MoSCoW), инициализация Git.
 - [x] **День 2:** Формализация `FR-01`..`FR-12` и `NFR-01`..`NFR-10`, UML Use Case диаграмма.
@@ -260,10 +261,11 @@ taskpulse-tracker/
 - [x] **День 12:** Оценка 12 метрик (`LOC`, `CLOC`, $V(G)$, `PassRate`, `DRE`, `DD`, производительность, `tracemalloc`, UX) на `analysis/quality-metrics`; реализация `R-01`..`R-03` (`77` тестов, `96.0%` coverage).
 - [x] **День 13:** Стратегия Git Flow (`GIT_WORKFLOW.md`), ветки `develop` и `feature/*`, PR #2, ручное разрешение merge-конфликта, релиз `v1.0.0` (`78` тестов, `CHANGELOG.md`, `RELEASE_NOTES.md`, GitHub Pages `gh-pages`).
 - [x] **День 14:** Пользовательская и техническая документация (`USER_GUIDE.md`, `INSTALLATION_GUIDE.md`, `TROUBLESHOOTING.md`), обновление `README.md` и проверка установки в изолированном `.venv`.
+- [x] **День 15:** Презентация (`Project_Presentation.pptx` / `.pdf`, 15 слайдов), текст выступления на 8.5 мин (`Speech.docx`), 18 вопросов комиссии (`Defense_Questions.docx`) и репетиция защиты.
 
 </details>
 
-**Текущая веха:** выпущен релиз **`v1.0.0`** и подготовлен полный комплект проверенной пользовательской и установочной документации (`USER_GUIDE.md`, `INSTALLATION_GUIDE.md`, `TROUBLESHOOTING.md`).
+**Текущая веха:** выпущен релиз **`v1.0.0`**, проверен комплект пользовательской/установочной документации и подготовлен полный пакет материалов к защите проекта (`presentation/`).
 
 ---
 
