@@ -214,7 +214,7 @@ class TestAppIntegrationDay5:
         wl = active_app.log_spent_time(task.issue_key, 30, "Работа по ключу")
         assert wl.task_id == task.id
 
-    def test_main_e2e_and_interactive_cli(self, monkeypatch, tmp_path):
+    def test_main_e2e_and_interactive_cli(self, monkeypatch, tmp_path, capsys):
         """Проверка безошибочного запуска демо и интерактивного меню main.py."""
         monkeypatch.setenv("LOG_FILE", str(tmp_path / "cli_demo.log"))
         from src.main import run_e2e_integration_demo, run_interactive_cli
@@ -236,3 +236,6 @@ class TestAppIntegrationDay5:
         ])
         monkeypatch.setattr("builtins.input", lambda _: next(inputs))
         run_interactive_cli()
+        captured = capsys.readouterr().out
+        assert "АНАЛИТИЧЕСКИЙ ОТЧЕТ СПРИНТА (BURNDOWN)" in captured
+        assert "Выработка трудозатрат:" in captured
