@@ -239,3 +239,18 @@ class TestAppIntegrationDay5:
         captured = capsys.readouterr().out
         assert "АНАЛИТИЧЕСКИЙ ОТЧЕТ СПРИНТА (BURNDOWN)" in captured
         assert "Выработка трудозатрат:" in captured
+
+    def test_main_cli_version_flag(self, monkeypatch, tmp_path, capsys):
+        """Проверка флага --version в CLI main()."""
+        monkeypatch.setenv("LOG_FILE", str(tmp_path / "version_check.log"))
+        monkeypatch.setenv("APP_NAME", "TaskPulse")
+        monkeypatch.setenv("APP_VERSION", "1.0.0")
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setattr("sys.argv", ["taskpulse", "--version"])
+        from src.main import main
+
+        exit_code = main()
+        output = capsys.readouterr().out.strip()
+        assert exit_code == 0
+        assert output == "TaskPulse v1.0.0 (production)"
+
