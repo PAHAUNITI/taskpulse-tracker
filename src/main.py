@@ -369,9 +369,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="TaskPulse Issue Tracker & Kanban")
     parser.add_argument("--interactive", action="store_true", help="Интерактивное меню CLI")
     parser.add_argument("--demo", action="store_true", help="Автоматическое интеграционное демо")
+    parser.add_argument(
+        "--version",
+        action="store_true",
+        help="Показать текущую версию и окружение",
+    )
     args = parser.parse_args()
 
     try:
+        if args.version:
+            config = load_config()
+            print(f"{config.app_name} v{config.app_version} ({config.environment})")
+            return 0
         if args.interactive:
             run_interactive_cli()
         else:
