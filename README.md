@@ -38,10 +38,10 @@
 
 <p>
   <a href="#о-проекте">О проекте</a> ·
-  <a href="#качество-в-цифрах">Качество в цифрах</a> ·
-  <a href="#архитектура-системы">Архитектура</a> ·
+  <a href="docs/USER_GUIDE.md">Руководство пользователя</a> ·
+  <a href="docs/INSTALLATION_GUIDE.md">Установка</a> ·
+  <a href="docs/TROUBLESHOOTING.md">Устранение ошибок</a> ·
   <a href="#быстрый-старт">Быстрый старт</a> ·
-  <a href="#визуальная-галерея">Галерея</a> ·
   <a href="#навигация-по-документации">Документация</a>
 </p>
 
@@ -106,7 +106,19 @@ flowchart LR
 
 ---
 
+## Технологический стек и системные требования
+
+- **Текущая версия продукта:** **`v1.0.0`** (тег [`v1.0.0`](https://github.com/PAHAUNITI/taskpulse-tracker/releases/tag/v1.0.0)).
+- **Операционная система:** Windows 10/11 (x64), Linux (Ubuntu 22.04+, Debian 12+), macOS 13+.
+- **Базовое ПО:** Python **`>= 3.11`** (проверено на `3.12.10`), Git `>= 2.30`, `pip` и `venv`.
+- **Аппаратные требования:** 64-битный CPU, от 512 МБ RAM, от 150 МБ свободного места на диске.
+- **Стек технологий:** стандартная библиотека Python (0 внешних runtime-зависимостей ядра), `pytest` (`>= 9.0.0`), `pytest-cov` (`>= 7.0.0`), `ruff` (`>= 0.15.0`), HTML5/CSS3/JS (веб-витрина GitHub Pages).
+
+---
+
 ## Быстрый старт
+
+> Подробная пошаговая инструкция по развёртыванию с `.venv`, настройкой окружения и проверкой приведена в [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md). Для освоения работы в CLI используйте [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md), при проблемах запуска — [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 ```bash
 # 1. Клонирование и установка зависимостей разработки (pytest, coverage, ruff)
@@ -177,6 +189,7 @@ pytest -v --cov=src --cov-branch --cov-report=term-missing
 
 | Раздел | Ключевые документы |
 | :--- | :--- |
+| **Пользовательская и техническая документация (День 14)** | [`USER_GUIDE.md`](docs/USER_GUIDE.md) · [`INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md) · [`TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) |
 | **Релиз v1.0.0 и Git Flow (День 13)** | [`CHANGELOG.md`](CHANGELOG.md) · [`RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) · [`GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) · [Тег `v1.0.0`](https://github.com/PAHAUNITI/taskpulse-tracker/releases/tag/v1.0.0) |
 | **Стандарты и Code Review** | [`CODING_STANDARDS.md`](docs/CODING_STANDARDS.md) · [`CODE_REVIEW_CHECKLIST.md`](docs/CODE_REVIEW_CHECKLIST.md) · [`CODE_REVIEW_REPORT.md`](docs/CODE_REVIEW_REPORT.md) · [`REFACTORING_REPORT.md`](docs/REFACTORING_REPORT.md) |
 | **Тестирование и CI** | [`TEST_STRATEGY.md`](docs/testing/TEST_STRATEGY.md) · [`TEST_CASES.md`](docs/testing/TEST_CASES.md) · [`BUG_REPORTS.md`](docs/testing/BUG_REPORTS.md) · [`UNIT_TEST_REPORT.md`](docs/testing/UNIT_TEST_REPORT.md) · [`COVERAGE_REPORT.md`](docs/testing/COVERAGE_REPORT.md) |
@@ -200,13 +213,16 @@ taskpulse-tracker/
 │   ├── diagrams/                          # 10+ архитектурных диаграмм UML, IDEF0 и DFD
 │   ├── metrics/                           # Отчёты и JSON-снимки (data/) метрик качества (День 12)
 │   ├── GIT_WORKFLOW.md                    # Стратегия ветвления (Adapted Git Flow) и правила PR
+│   ├── INSTALLATION_GUIDE.md              # Инструкция по установке, настройке .env и проверке
 │   ├── RELEASE_NOTES.md                   # Заметки к релизу v1.0.0 и локальный запуск
-│   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–13)
+│   ├── TROUBLESHOOTING.md                 # Справочник типовых ошибок и способов устранения
+│   ├── USER_GUIDE.md                      # Руководство пользователя с ЦА и сценариями CLI
+│   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–14)
 │   ├── requirements/                      # Спецификации FR-01..FR-12 и NFR-01..NFR-10
 │   └── testing/                           # Документация ручного, unit-тестирования и скриншоты
 ├── scripts/
 │   ├── metrics/                           # Сборщик метрик качества (collect_quality_metrics.py)
-│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_13_report.py)
+│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_14_report.py)
 │   └── visuals/                           # Генераторы диаграмм, скриншотов и баннеров GitHub
 ├── src/
 │   ├── app.py                             # Фасад приложения и DI-контейнер (TaskPulseApp)
@@ -228,7 +244,7 @@ taskpulse-tracker/
 </details>
 
 <details>
-<summary><b>Хронология производственной практики (Дни 1–13)</b></summary>
+<summary><b>Хронология производственной практики (Дни 1–14)</b></summary>
 
 - [x] **День 1:** Анализ предметной области, ролевая модель, спецификация MVP (MoSCoW), инициализация Git.
 - [x] **День 2:** Формализация `FR-01`..`FR-12` и `NFR-01`..`NFR-10`, UML Use Case диаграмма.
@@ -243,10 +259,11 @@ taskpulse-tracker/
 - [x] **День 11:** Code Review (32 пункта, `CR-01`..`CR-10`), `Ruff 122 -> 0`, закрытие `BUG-009`, рефакторинг на `refactor/code-quality` (`75` тестов).
 - [x] **День 12:** Оценка 12 метрик (`LOC`, `CLOC`, $V(G)$, `PassRate`, `DRE`, `DD`, производительность, `tracemalloc`, UX) на `analysis/quality-metrics`; реализация `R-01`..`R-03` (`77` тестов, `96.0%` coverage).
 - [x] **День 13:** Стратегия Git Flow (`GIT_WORKFLOW.md`), ветки `develop` и `feature/*`, PR #2, ручное разрешение merge-конфликта, релиз `v1.0.0` (`78` тестов, `CHANGELOG.md`, `RELEASE_NOTES.md`, GitHub Pages `gh-pages`).
+- [x] **День 14:** Пользовательская и техническая документация (`USER_GUIDE.md`, `INSTALLATION_GUIDE.md`, `TROUBLESHOOTING.md`), обновление `README.md` и проверка установки в изолированном `.venv`.
 
 </details>
 
-**Текущая веха:** выпущен первый стабильный релиз **`v1.0.0`** (`78 passed`, покрытие ветвлений `96.0%`, `Ruff 0 errors`, статический Web UI на GitHub Pages).
+**Текущая веха:** выпущен релиз **`v1.0.0`** и подготовлен полный комплект проверенной пользовательской и установочной документации (`USER_GUIDE.md`, `INSTALLATION_GUIDE.md`, `TROUBLESHOOTING.md`).
 
 ---
 
