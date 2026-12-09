@@ -1,4 +1,4 @@
-# TaskPulse Release Notes Draft
+# TaskPulse v1.0.0 — CLI Kanban & Burndown Engine
 
 Версия: 1.0.0
 Дата подготовки: 2026-12-07
