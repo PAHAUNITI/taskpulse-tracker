@@ -2,9 +2,9 @@ name: Automated Tests
 
 on:
   push:
-    branches: [main, dev, feature/automated-testing]
+    branches: [main, develop, "release/*"]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   test:
