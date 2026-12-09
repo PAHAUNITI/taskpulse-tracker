@@ -214,7 +214,7 @@ class TestAppIntegrationDay5:
         wl = active_app.log_spent_time(task.issue_key, 30, "Работа по ключу")
         assert wl.task_id == task.id
 
-    def test_main_e2e_and_interactive_cli(self, monkeypatch, tmp_path):
+    def test_main_e2e_and_interactive_cli(self, monkeypatch, tmp_path, capsys):
         """Проверка безошибочного запуска демо и интерактивного меню main.py."""
         monkeypatch.setenv("LOG_FILE", str(tmp_path / "cli_demo.log"))
         from src.main import run_e2e_integration_demo, run_interactive_cli
@@ -236,3 +236,21 @@ class TestAppIntegrationDay5:
         ])
         monkeypatch.setattr("builtins.input", lambda _: next(inputs))
         run_interactive_cli()
+        captured = capsys.readouterr().out
+        assert "АНАЛИТИЧЕСКИЙ ОТЧЕТ СПРИНТА (BURNDOWN)" in captured
+        assert "Выработка трудозатрат:" in captured
+
+    def test_main_cli_version_flag(self, monkeypatch, tmp_path, capsys):
+        """Проверка флага --version в CLI main()."""
+        monkeypatch.setenv("LOG_FILE", str(tmp_path / "version_check.log"))
+        monkeypatch.setenv("APP_NAME", "TaskPulse")
+        monkeypatch.setenv("APP_VERSION", "1.0.0")
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setattr("sys.argv", ["taskpulse", "--version"])
+        from src.main import main
+
+        exit_code = main()
+        output = capsys.readouterr().out.strip()
+        assert exit_code == 0
+        assert output == "TaskPulse v1.0.0 (production)"
+

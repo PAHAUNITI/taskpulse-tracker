@@ -4,7 +4,7 @@
 """
 
 import argparse
-from typing import Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from config.settings import AppConfig, load_config
 from src.app import TaskPulseApp
@@ -147,6 +147,22 @@ def _run_scenario_4_kanban(
     print("  [PASS] Статус сценария: ПРОЙДЕН")
 
 
+def print_burndown_report(metrics: Dict[str, Any]) -> None:
+    """Выводит форматированную аналитику спринта (Burndown) с единицами измерения."""
+    print("-" * 76)
+    print("                   АНАЛИТИЧЕСКИЙ ОТЧЕТ СПРИНТА (BURNDOWN)")
+    print("-" * 76)
+    print(f"  * Всего задач в спринте:          {metrics['total_tasks']} шт.")
+    print(f"  * Выполнено задач (DONE):         {metrics['completed_tasks']} шт.")
+    print(f"  * Запланированная трудоемкость:   {metrics['planned_hours']} ч.")
+    print(f"  * Фактически списано времени:     {metrics['spent_hours']} ч.")
+    print(f"  * Оставшаяся трудоемкость:        {metrics['remaining_hours']} ч.")
+    print(f"  * Доступная емкость команды:      {metrics['capacity_hours']} ч.")
+    print(f"  * Процент закрытия скоупа:        {metrics['completion_rate']}%")
+    print(f"  * Выработка трудозатрат:          {metrics['effort_rate']}%")
+    print("-" * 76)
+
+
 def _run_scenario_5_burndown(app: TaskPulseApp, target_task: Task) -> None:
     """Сценарий 5: Списание трудозатрат, пересчет остатка и расчет Burndown."""
     print("\n[СЦЕНАРИЙ 5] Списание времени, пересчет остатка и Burndown-аналитика:")
@@ -160,17 +176,7 @@ def _run_scenario_5_burndown(app: TaskPulseApp, target_task: Task) -> None:
     print(f"  [+] Задача [{done_task.issue_key}] завершена: статус {done_task.status.value}")
 
     metrics = app.get_sprint_metrics(capacity_hours=40.0)
-    print("-" * 76)
-    print("                   АНАЛИТИЧЕСКИЙ ОТЧЕТ СПРИНТА (BURNDOWN)")
-    print("-" * 76)
-    print(f"  * Всего задач в спринте:          {metrics['total_tasks']} шт.")
-    print(f"  * Выполнено задач (DONE):         {metrics['completed_tasks']} шт.")
-    print(f"  * Запланированная трудоемкость:   {metrics['planned_hours']} ч.")
-    print(f"  * Фактически списано времени:     {metrics['spent_hours']} ч.")
-    print(f"  * Оставшаяся трудоемкость:        {metrics['remaining_hours']} ч.")
-    print(f"  * Доступная емкость команды:      {metrics['capacity_hours']} ч.")
-    print(f"  * Процент закрытия скоупа:        {metrics['completion_rate']}%")
-    print("-" * 76)
+    print_burndown_report(metrics)
     print("  [PASS] Статус сценария: ПРОЙДЕН")
 
 
@@ -275,9 +281,8 @@ def _cli_log_time(app: TaskPulseApp) -> None:
 def _cli_show_metrics(app: TaskPulseApp) -> None:
     """Выводит сводную аналитику спринта."""
     metrics = app.get_sprint_metrics(DEFAULT_SPRINT_CAPACITY_HOURS)
-    print("\n--- АНАЛИТИКА СПРИНТА ---")
-    for key, value in metrics.items():
-        print(f"  {key}: {value}")
+    print()
+    print_burndown_report(metrics)
 
 
 def _cli_switch_user(app: TaskPulseApp) -> None:
@@ -364,9 +369,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="TaskPulse Issue Tracker & Kanban")
     parser.add_argument("--interactive", action="store_true", help="Интерактивное меню CLI")
     parser.add_argument("--demo", action="store_true", help="Автоматическое интеграционное демо")
+    parser.add_argument(
+        "--version",
+        action="store_true",
+        help="Показать текущую версию и окружение",
+    )
     args = parser.parse_args()
 
     try:
+        if args.version:
+            config = load_config()
+            print(f"{config.app_name} v{config.app_version} ({config.environment})")
+            return 0
         if args.interactive:
             run_interactive_cli()
         else:

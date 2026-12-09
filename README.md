@@ -10,14 +10,20 @@
 </p>
 
 <p>
+  <a href="https://github.com/PAHAUNITI/taskpulse-tracker/releases/tag/v1.0.0">
+    <img src="https://img.shields.io/badge/Release-v1.0.0-18181B?style=flat-square&logo=github&logoColor=E4E4E7" alt="Release v1.0.0" />
+  </a>
   <a href="https://github.com/PAHAUNITI/taskpulse-tracker/actions/workflows/tests.yml">
     <img src="https://github.com/PAHAUNITI/taskpulse-tracker/actions/workflows/tests.yml/badge.svg?style=flat-square" alt="GitHub Actions CI" />
+  </a>
+  <a href="https://pahauniti.github.io/taskpulse-tracker/">
+    <img src="https://img.shields.io/badge/GitHub%20Pages-Web%20UI%20Demo-27272A?style=flat-square&logo=githubpages&logoColor=E4E4E7" alt="GitHub Pages Web UI" />
   </a>
   <a href="pyproject.toml">
     <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-27272A?style=flat-square&logo=python&logoColor=E4E4E7" alt="Python 3.12" />
   </a>
   <a href="docs/testing/UNIT_TEST_REPORT.md">
-    <img src="https://img.shields.io/badge/Tests-77%20Passed-27272A?style=flat-square&logo=pytest&logoColor=E4E4E7" alt="77 Passed" />
+    <img src="https://img.shields.io/badge/Tests-78%20Passed-27272A?style=flat-square&logo=pytest&logoColor=E4E4E7" alt="78 Passed" />
   </a>
   <a href="docs/metrics/QUALITY_ASSESSMENT.md">
     <img src="https://img.shields.io/badge/Coverage-96.0%25%20Branches-27272A?style=flat-square" alt="Coverage 96.0%" />
@@ -68,7 +74,7 @@
 
 | Код и архитектура | Надёжность и тесты | Производительность | Эргономика CLI (UX) |
 | :--- | :--- | :--- | :--- |
-| **LOC:** `1 634` (`src/` + `config/`) | **Pass Rate:** `100%` (`77 / 77`) | **100 задач + доска:** `8.42 мс` | **UX-02 перевод:** `3` шага (`-25%`) |
+| **LOC:** `1 634` (`src/` + `config/`, аудит v1.0) | **Pass Rate:** `100%` (`78 / 78`) | **100 задач + доска:** `8.42 мс` | **UX-02 перевод:** `3` шага (`-25%`) |
 | **CLOC:** `196` (`12.0%` докум.) | **Coverage:** `96.0%` (`Branches`) | **200 ворклогов + Burndown:** `20.37 мс` | **UX-03 время + отчёт:** `4` шага (`-20%`) |
 | **Средняя длина $L_{avg}$:** `15.49` стр. | **DRE:** `100.0%` (`9 / 9` багов) | **Auth (PBKDF2):** `~198–226 мс` | **Среднее шагов:** `3.67` (`-15.2%`) |
 | **Макс. сложность $V_{AST}(G)$:** `6` (`avg 2.28`) | **Ruff CI Gate:** `0 errors` | **Пик RAM (`tracemalloc`):** `~125 KB` | Подсказки ключей и переходов |
@@ -96,7 +102,7 @@ flowchart LR
 | [`src/modules/auth/`](src/modules/auth/service.py) | Регистрация, `PBKDF2-HMAC-SHA256`, проверка email без ReDoS, сессии | `100.0%` |
 | [`src/modules/tasks/`](src/modules/tasks/service.py) | Создание тикетов (`TP-XXX`), однопроходная фильтрация, контроль WIP | `99.3%–100%` |
 | [`src/modules/time_tracking/`](src/modules/time_tracking/service.py) | Учёт `Worklog` и расчёт Burndown-отчёта спринта | `100.0%` |
-| [`src/main.py`](src/main.py) | Интерактивное меню CLI с подсказками и E2E-демо (`try/except/finally`) | `89.1%` |
+| [`src/main.py`](src/main.py) | Единая точка входа (`--version`, `--demo`, `--interactive`) | `89.4%` |
 
 ---
 
@@ -108,16 +114,21 @@ git clone https://github.com/PAHAUNITI/taskpulse-tracker.git
 cd taskpulse-tracker
 pip install -r requirements-dev.txt
 
-# 2. Автоматический сквозной прогон 5 интеграционных сценариев
+# 2. Проверка версии релиза и активной конфигурации
+python -m src.main --version
+
+# 3. Автоматический сквозной прогон 5 интеграционных сценариев
 python -m src.main --demo
 
-# 3. Интерактивное консольное меню оператора (с подсказками задач и статусов)
+# 4. Интерактивное консольное меню оператора (с подсказками задач и статусов)
 python -m src.main --interactive
 
-# 4. Полная проверка качества кода и автотестов (CI Gate)
+# 5. Полная проверка качества кода и автотестов (CI Gate)
 ruff check src/ tests/ config/
 pytest -v --cov=src --cov-branch --cov-report=term-missing
 ```
+
+> **Демо в браузере (GitHub Pages):** статический интерактивный прототип Web UI размещён на отдельной ветке `gh-pages` и доступен онлайн: [https://pahauniti.github.io/taskpulse-tracker/](https://pahauniti.github.io/taskpulse-tracker/). Основной backend/CLI работает на Python локально (подробнее — в [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md)).
 
 ---
 
@@ -166,6 +177,7 @@ pytest -v --cov=src --cov-branch --cov-report=term-missing
 
 | Раздел | Ключевые документы |
 | :--- | :--- |
+| **Релиз v1.0.0 и Git Flow (День 13)** | [`CHANGELOG.md`](CHANGELOG.md) · [`RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) · [`GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) · [Тег `v1.0.0`](https://github.com/PAHAUNITI/taskpulse-tracker/releases/tag/v1.0.0) |
 | **Стандарты и Code Review** | [`CODING_STANDARDS.md`](docs/CODING_STANDARDS.md) · [`CODE_REVIEW_CHECKLIST.md`](docs/CODE_REVIEW_CHECKLIST.md) · [`CODE_REVIEW_REPORT.md`](docs/CODE_REVIEW_REPORT.md) · [`REFACTORING_REPORT.md`](docs/REFACTORING_REPORT.md) |
 | **Тестирование и CI** | [`TEST_STRATEGY.md`](docs/testing/TEST_STRATEGY.md) · [`TEST_CASES.md`](docs/testing/TEST_CASES.md) · [`BUG_REPORTS.md`](docs/testing/BUG_REPORTS.md) · [`UNIT_TEST_REPORT.md`](docs/testing/UNIT_TEST_REPORT.md) · [`COVERAGE_REPORT.md`](docs/testing/COVERAGE_REPORT.md) |
 | **Метрики качества (День 12)** | [`METRICS_PLAN.md`](docs/metrics/METRICS_PLAN.md) · [`CODE_METRICS.md`](docs/metrics/CODE_METRICS.md) · [`PERFORMANCE_REPORT.md`](docs/metrics/PERFORMANCE_REPORT.md) · [`UX_REPORT.md`](docs/metrics/UX_REPORT.md) · [`QUALITY_ASSESSMENT.md`](docs/metrics/QUALITY_ASSESSMENT.md) |
@@ -187,22 +199,25 @@ taskpulse-tracker/
 │   ├── assets/                            # Фирменный Hero-баннер и Social Preview PNG
 │   ├── diagrams/                          # 10+ архитектурных диаграмм UML, IDEF0 и DFD
 │   ├── metrics/                           # Отчёты и JSON-снимки (data/) метрик качества (День 12)
-│   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–12)
+│   ├── GIT_WORKFLOW.md                    # Стратегия ветвления (Adapted Git Flow) и правила PR
+│   ├── RELEASE_NOTES.md                   # Заметки к релизу v1.0.0 и локальный запуск
+│   ├── reports/                           # Официальные ГОСТ-отчёты .docx (Дни 1–13)
 │   ├── requirements/                      # Спецификации FR-01..FR-12 и NFR-01..NFR-10
 │   └── testing/                           # Документация ручного, unit-тестирования и скриншоты
 ├── scripts/
 │   ├── metrics/                           # Сборщик метрик качества (collect_quality_metrics.py)
-│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_12_report.py)
+│   ├── reports/                           # Генераторы ГОСТ Word-отчётов (day_01..day_13_report.py)
 │   └── visuals/                           # Генераторы диаграмм, скриншотов и баннеров GitHub
 ├── src/
 │   ├── app.py                             # Фасад приложения и DI-контейнер (TaskPulseApp)
-│   ├── main.py                            # Единая точка входа (CLI и E2E --demo)
+│   ├── main.py                            # Единая точка входа (--version, --demo, --interactive)
 │   ├── domain/                            # Контракты, исключения DomainError и валидаторы
 │   ├── infrastructure/                    # Логирование с маскировкой секретов SensitiveDataFilter
 │   ├── modules/                           # Изолированные модули auth, tasks и time_tracking
 │   ├── client/types/index.ts              # Каркас клиентских типов TypeScript
 │   └── server/api/routes.py               # Каркас будущих маршрутов API
-├── tests/                                 # 77 автотестов (unit + интеграция + регрессия багов)
+├── tests/                                 # 78 автотестов (unit + интеграция + CLI + регрессия)
+├── CHANGELOG.md                           # История изменений релиза (Keep a Changelog / SemVer)
 ├── CONTRIBUTING.md                        # Правила разработки и верификации PR
 ├── LICENSE                                # Лицензия MIT
 ├── pyproject.toml                         # Конфигурация Ruff (line-length=100), pytest и coverage
@@ -213,7 +228,7 @@ taskpulse-tracker/
 </details>
 
 <details>
-<summary><b>Хронология производственной практики (Дни 1–12)</b></summary>
+<summary><b>Хронология производственной практики (Дни 1–13)</b></summary>
 
 - [x] **День 1:** Анализ предметной области, ролевая модель, спецификация MVP (MoSCoW), инициализация Git.
 - [x] **День 2:** Формализация `FR-01`..`FR-12` и `NFR-01`..`NFR-10`, UML Use Case диаграмма.
@@ -227,10 +242,11 @@ taskpulse-tracker/
 - [x] **День 10:** Настройка `pytest-cov` и GitHub Actions CI, 28 новых unit-тестов (`74` теста, `95.0%` coverage).
 - [x] **День 11:** Code Review (32 пункта, `CR-01`..`CR-10`), `Ruff 122 -> 0`, закрытие `BUG-009`, рефакторинг на `refactor/code-quality` (`75` тестов).
 - [x] **День 12:** Оценка 12 метрик (`LOC`, `CLOC`, $V(G)$, `PassRate`, `DRE`, `DD`, производительность, `tracemalloc`, UX) на `analysis/quality-metrics`; реализация `R-01`..`R-03` (`77` тестов, `96.0%` coverage).
+- [x] **День 13:** Стратегия Git Flow (`GIT_WORKFLOW.md`), ветки `develop` и `feature/*`, PR #2, ручное разрешение merge-конфликта, релиз `v1.0.0` (`78` тестов, `CHANGELOG.md`, `RELEASE_NOTES.md`, GitHub Pages `gh-pages`).
 
 </details>
 
-**Текущая веха:** завершён аудит метрик качества Дня 12 (`Ruff 0 errors`, `77 passed`, `96.0%` покрытие). Следующий этап — **День 13:** стратегии ветвления, разрешение конфликтов и подготовка релиза `v1.0`.
+**Текущая веха:** выпущен первый стабильный релиз **`v1.0.0`** (`78 passed`, покрытие ветвлений `96.0%`, `Ruff 0 errors`, статический Web UI на GitHub Pages).
 
 ---
 
