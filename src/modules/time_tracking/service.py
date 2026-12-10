@@ -3,7 +3,7 @@
 """
 
 import uuid
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 from src.domain.contracts import TaskStatus, UserRole, Worklog, log_work_time
 from src.domain.exceptions import ConflictError, ValidationError
@@ -26,9 +26,24 @@ DEFAULT_COMMENT = "Без комментария"
 class TimeTrackingService:
     """Сервис регистрации списания времени по задачам."""
 
-    def __init__(self, task_service: TaskService) -> None:
+    def __init__(self, task_service: TaskService, storage: Optional[Any] = None) -> None:
         self._task_service = task_service
+        self._storage = storage
         self._worklogs: Dict[str, Worklog] = {}
+        if self._storage is not None:
+            self.reload_from_storage()
+
+    def reload_from_storage(self) -> None:
+        """Загружает списания рабочего времени из SQLite."""
+        self._worklogs.clear()
+        if self._storage is None:
+            return
+        for wl in self._storage.load_worklogs():
+            self._worklogs[wl.id] = wl
+
+    def list_worklogs(self) -> List[Worklog]:
+        """Возвращает все активные записи списания времени."""
+        return list(self._worklogs.values())
 
     @staticmethod
     def _validate_worklog_input(
@@ -100,6 +115,8 @@ class TimeTrackingService:
         )
         self._task_service.save_task(updated_task)
         self._worklogs[worklog_id] = worklog
+        if self._storage is not None:
+            self._storage.insert_worklog(worklog)
         logger.info(
             "Worklog recorded: id=%s task=%s minutes=%s user_id=%s",
             worklog_id,

@@ -28,6 +28,8 @@ DEFAULT_ESTIMATED_HOURS_INPUT = "2.0"
 DEFAULT_ADMIN_USERNAME = "admin"
 DEFAULT_ADMIN_EMAIL = "admin@taskpulse.io"
 DEFAULT_ADMIN_PASSWORD = "admin12345"
+DEFAULT_WEB_HOST = "127.0.0.1"
+DEFAULT_WEB_PORT = 8000
 
 STATUS_MENU: Dict[str, TaskStatus] = {
     "1": TaskStatus.BACKLOG,
@@ -315,21 +317,40 @@ def _execute_cli_action(
         print("[ОШИБКА]: Произошел внутренний сбой операции. Подробности записаны в журнал.")
 
 
-def run_interactive_cli() -> None:
+def _init_cli_session(app: TaskPulseApp, *, use_db: bool) -> str:
+    """Подключает пользователя к интерактивному CLI и возвращает его логин."""
+    if use_db:
+        from src.infrastructure.seed import seed_demo_workspace
+
+        seed_demo_workspace(app, force=False)
+        existing = app.auth_service.get_user_by_username("admin_sys")
+        if existing is not None:
+            app.switch_user_session(existing.id)
+            return existing.username
+
+    if app.auth_service.get_user_by_username(DEFAULT_ADMIN_USERNAME) is None:
+        app.register_user(
+            DEFAULT_ADMIN_USERNAME,
+            DEFAULT_ADMIN_EMAIL,
+            DEFAULT_ADMIN_PASSWORD,
+            UserRole.ADMINISTRATOR,
+        )
+    app.login(DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD)
+    return DEFAULT_ADMIN_USERNAME
+
+
+def run_interactive_cli(*, use_db: bool = False) -> None:
     """Запускает интерактивное консольное меню оператора с защитой ресурсов."""
     config = load_config()
-    app = TaskPulseApp(config=config)
+    storage = None
+    if use_db:
+        from src.infrastructure.database import SQLiteStorage
+
+        storage = SQLiteStorage(config.database_url)
+    app = TaskPulseApp(config=config, storage=storage)
     print_banner(config.app_version, config.environment)
-    app.register_user(
-        DEFAULT_ADMIN_USERNAME,
-        DEFAULT_ADMIN_EMAIL,
-        DEFAULT_ADMIN_PASSWORD,
-        UserRole.ADMINISTRATOR,
-    )
-    app.login(DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD)
-    print(
-        f"[i] Интерактивный режим активен. Выполнен вход: {DEFAULT_ADMIN_USERNAME} (ADMINISTRATOR)"
-    )
+    active_name = _init_cli_session(app, use_db=use_db)
+    print(f"[i] Интерактивный режим активен. Выполнен вход: {active_name} (ADMINISTRATOR)")
 
     actions: Dict[str, Callable[[TaskPulseApp], None]] = {
         "1": _cli_show_board,
@@ -364,25 +385,51 @@ def run_interactive_cli() -> None:
         app.shutdown()
 
 
-def main() -> int:
-    """Точка входа CLI-приложения с глобальной обработкой ошибок и очисткой ресурсов."""
+def run_web_server(host: str = DEFAULT_WEB_HOST, port: int = DEFAULT_WEB_PORT) -> None:
+    """Запускает HTTP-сервер FastAPI с REST API, SQLite и веб-интерфейсом."""
+    import uvicorn
+
+    from src.server.app import create_web_app
+
+    cfg = load_config()
+    print_banner(cfg.app_version, cfg.environment)
+    print(f"[i] TaskPulse Web UI и REST API запущены: http://{host}:{port}")
+    uvicorn.run(create_web_app(config=cfg), host=host, port=port, log_level="info")
+
+
+def _build_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="TaskPulse Issue Tracker & Kanban")
     parser.add_argument("--interactive", action="store_true", help="Интерактивное меню CLI")
     parser.add_argument("--demo", action="store_true", help="Автоматическое интеграционное демо")
+    parser.add_argument("--web", action="store_true", help="Запустить веб-сервер FastAPI + Web UI")
+    parser.add_argument("--host", default=DEFAULT_WEB_HOST, help="Хост веб-сервера")
+    parser.add_argument("--port", type=int, default=DEFAULT_WEB_PORT, help="Порт веб-сервера")
+    parser.add_argument(
+        "--db",
+        action="store_true",
+        help="Использовать постоянную БД SQLite в интерактивном CLI",
+    )
     parser.add_argument(
         "--version",
         action="store_true",
         help="Показать текущую версию и окружение",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> int:
+    """Точка входа CLI-приложения с глобальной обработкой ошибок и очисткой ресурсов."""
+    args = _build_cli_parser().parse_args()
 
     try:
         if args.version:
             config = load_config()
             print(f"{config.app_name} v{config.app_version} ({config.environment})")
             return 0
-        if args.interactive:
-            run_interactive_cli()
+        if args.web:
+            run_web_server(host=args.host, port=args.port)
+        elif args.interactive:
+            run_interactive_cli(use_db=args.db)
         else:
             run_e2e_integration_demo()
         return 0

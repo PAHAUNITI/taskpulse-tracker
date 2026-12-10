@@ -70,6 +70,8 @@ htmlcov/
 *.sqlite
 *.sqlite3
 *.db
+*.db-wal
+*.db-shm
 secrets.*
 credentials.json
 service-account*.json
