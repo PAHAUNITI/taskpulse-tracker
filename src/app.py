@@ -5,6 +5,7 @@
 
 import logging
 import uuid
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from config.settings import AppConfig, load_config
@@ -39,21 +40,30 @@ class TaskPulseApp:
         task_service: Optional[TaskService] = None,
         time_service: Optional[TimeTrackingService] = None,
         log_file: Optional[str] = None,
+        storage: Optional[Any] = None,
     ):
         self.config: AppConfig = config or load_config()
         resolved_level = getattr(logging, self.config.log_level.upper(), logging.INFO)
         configure_logging(log_file=log_file or self.config.log_file, level=resolved_level)
 
-        self.auth_service: AuthService = auth_service or AuthService()
-        self.task_service: TaskService = task_service or TaskService()
+        self._storage = storage
+        self.auth_service: AuthService = auth_service or AuthService(storage=storage)
+        self.task_service: TaskService = task_service or TaskService(storage=storage)
         self.time_service: TimeTrackingService = (
-            time_service or TimeTrackingService(self.task_service)
+            time_service or TimeTrackingService(self.task_service, storage=storage)
         )
 
         self._current_user: Optional[User] = None
         self._current_session: Optional[AuthSession] = None
+        self._audit_log: List[str] = (
+            self._storage.load_audit() if self._storage is not None else []
+        )
 
-        self._configure_kanban_limits()
+        has_saved_wip = (
+            self._storage is not None and self._storage.get_setting("wip_IN_PROGRESS") is not None
+        )
+        if not has_saved_wip:
+            self._configure_kanban_limits()
         logger.info(
             "TaskPulseApp initialized (env=%s, wip_default=%s)",
             self.config.environment,
@@ -88,6 +98,7 @@ class TaskPulseApp:
         password: str,
         role: UserRole = UserRole.DEVELOPER,
         user_id: Optional[str] = None,
+        full_name: Optional[str] = None,
     ) -> User:
         """Регистрирует нового пользователя в системе."""
         uid = user_id or f"usr_{uuid.uuid4().hex[:8]}"
@@ -98,7 +109,20 @@ class TaskPulseApp:
             password=password,
             role=role,
             iterations=self.config.password_salt_rounds,
+            full_name=full_name,
         )
+
+    def switch_user_session(self, user_id: str) -> AuthSession:
+        """Переключает активный профиль сеанса по идентификатору пользователя."""
+        session = self.auth_service.issue_session_for_user_id(
+            user_id, expiry_minutes=self.config.jwt_expiry_minutes
+        )
+        self._current_session = session
+        self._current_user = self.auth_service.get_user(session.user_id)
+        if self._storage is not None:
+            self._storage.set_setting("current_user_id", session.user_id)
+        self.record_audit("INFO", f"Session active: {session.username} ({session.role.value})")
+        return session
 
     def login(self, username: str, password: str) -> AuthSession:
         """Аутентифицирует пользователя и устанавливает контекст текущей сессии."""
@@ -123,6 +147,8 @@ class TaskPulseApp:
         """Корректно завершает сеанс работы ядра и освобождает ресурсы."""
         try:
             self.logout()
+            if self._storage is not None:
+                self._storage.close()
             logger.info("Application shutdown completed")
         finally:
             close_logging()
@@ -223,3 +249,53 @@ class TaskPulseApp:
     def get_sprint_metrics(self, capacity_hours: float = 40.0) -> Dict[str, Any]:
         """Рассчитывает общие метрики спринта и данные Burndown."""
         return calculate_sprint_burndown(self.task_service.list_tasks(), capacity_hours)
+
+    def delete_ticket(self, task_id: str) -> Task:
+        """Удаляет задачу (с поддержкой Undo) с проверкой прав доступа."""
+        user = self._require_auth()
+        removed = self.task_service.delete_task(task_id, user.role)
+        self.time_service.reload_from_storage()
+        self.record_audit("WARN", f"Task {removed.issue_key} deleted by {user.username}")
+        return removed
+
+    def restore_deleted_ticket(self) -> Optional[Task]:
+        """Восстанавливает последнюю удаленную задачу."""
+        user = self._require_auth()
+        restored = self.task_service.restore_last_deleted(user.role)
+        if restored is not None:
+            self.time_service.reload_from_storage()
+            self.record_audit("INFO", f"Task {restored.issue_key} restored by {user.username}")
+        return restored
+
+    def set_wip_limits(self, in_progress: int, code_review: int) -> None:
+        """Сохраняет WIP-лимиты колонок IN_PROGRESS и CODE_REVIEW."""
+        user = self._require_auth()
+        self.task_service.set_wip_limit(TaskStatus.IN_PROGRESS, in_progress, user.role)
+        self.task_service.set_wip_limit(TaskStatus.CODE_REVIEW, code_review, user.role)
+        self.record_audit(
+            "INFO",
+            f"WIP limits: IN_PROGRESS={in_progress}, CODE_REVIEW={code_review} by {user.username}",
+        )
+
+    def record_audit(self, level: str, message: str) -> None:
+        """Добавляет запись в журнал аудита и сохраняет в БД."""
+        ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
+        entry = message if message.startswith("[") else f"[{ts}] {level:<5} {message}"
+        self._audit_log = [entry, *self._audit_log][:30]
+        if self._storage is not None:
+            self._storage.append_audit(entry)
+
+    def get_audit_log(self) -> List[str]:
+        """Возвращает последние записи журнала аудита."""
+        return list(self._audit_log)
+
+    def reset_all_data(self) -> None:
+        """Полностью сбрасывает данные рабочего пространства перед повторным заполнением."""
+        self.logout()
+        if self._storage is not None:
+            self._storage.reset_workspace()
+        self.auth_service.reload_from_storage()
+        self.task_service.reload_from_storage()
+        self.time_service.reload_from_storage()
+        self._audit_log = []
+        self._configure_kanban_limits()

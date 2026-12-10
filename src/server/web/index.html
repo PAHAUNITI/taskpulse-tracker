@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskPulse — Issue Tracker &amp; Kanban</title>
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/components.css" />
+  </head>
+  <body>
+    <header class="mobile-bar">
+      <div class="brand">
+        <span class="brand-mark" id="mobileBrandMark"></span>
+        <div>
+          <div class="brand-name">TASKPULSE</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary" id="mobileMenuBtn" aria-label="Открыть меню навигации">
+        <span>Меню</span>
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Навигация проекта">
+        <div class="sidebar-top">
+          <div class="brand">
+            <span class="brand-mark" id="desktopBrandMark"></span>
+            <div>
+              <div class="brand-name">TASKPULSE</div>
+              <div class="brand-tag">v1.0.0 · sprint-04</div>
+            </div>
+          </div>
+
+          <nav class="nav-list" id="navList"></nav>
+        </div>
+
+        <div class="session-panel">
+          <div class="session-header">
+            <span class="session-user" id="sessionUserName">alex_lead</span>
+            <span class="badge" id="sessionRoleBadge">TEAM LEAD</span>
+          </div>
+          <label class="field">
+            <span class="field-label">Тестовый профиль (RBAC)</span>
+            <select class="select" id="userSwitchSelect" aria-label="Сменить тестовую роль"></select>
+          </label>
+          <div class="session-meta" id="sessionPermissionHint"></div>
+        </div>
+      </aside>
+
+      <main class="workspace" id="workspaceMain">
+        <header class="page-header">
+          <div class="page-heading">
+            <h1 id="pageTitle">Доска Kanban</h1>
+            <p class="page-subtitle" id="pageSubtitle"></p>
+          </div>
+          <div id="pagePrimarySlot"></div>
+        </header>
+
+        <div id="observerNoticeHost"></div>
+
+        <section id="viewContent" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <!-- Модальное окно создания задачи -->
+    <div class="modal-backdrop" id="createModalBackdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+        <div class="modal-header">
+          <h2 id="createModalTitle">Новая задача в бэклог</h2>
+          <button type="button" class="btn btn-ghost" id="closeCreateModalBtn" aria-label="Закрыть окно создания">
+            <span>Закрыть</span>
+          </button>
+        </div>
+
+        <form id="createTaskForm" class="form-stack" novalidate>
+          <label class="field">
+            <span class="field-label">Название задачи</span>
+            <input
+              class="input"
+              id="createTitleInput"
+              type="text"
+              placeholder="Например, Добавить эндпоинт GET /api/board"
+              required
+              minlength="3"
+              maxlength="200"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Описание</span>
+            <textarea
+              class="textarea"
+              id="createDescInput"
+              placeholder="Критерии приемки, ссылки на модули или детали реализации"
+            ></textarea>
+          </label>
+
+          <div class="modal-grid-2">
+            <label class="field">
+              <span class="field-label">Тип задачи</span>
+              <select class="select" id="createTypeSelect">
+                <option value="FEATURE">Feature</option>
+                <option value="BUG">Bug</option>
+                <option value="REFACTOR">Refactor</option>
+                <option value="TASK">Task</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field-label">Приоритет</span>
+              <select class="select" id="createPrioritySelect">
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="LOW">Low</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="modal-grid-2">
+            <label class="field">
+              <span class="field-label">Оценка (0.02–1000 ч)</span>
+              <input
+                class="input"
+                id="createHoursInput"
+                type="text"
+                value="4.0"
+                placeholder="2.5 или 2,5"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-label">Исполнитель</span>
+              <select class="select" id="createAssigneeSelect"></select>
+            </label>
+          </div>
+
+          <div class="field-error" id="createFormError" hidden></div>
+
+          <div class="actions-modal">
+            <button type="button" class="btn btn-secondary" id="cancelCreateBtn">
+              <span>Отмена</span>
+            </button>
+            <button type="submit" class="btn btn-primary" id="submitCreateBtn">
+              <span>Создать задачу</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Модальное окно деталей задачи и учета времени -->
+    <div class="modal-backdrop" id="detailModalBackdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+        <div class="modal-header">
+          <div>
+            <span class="task-key" id="detailIssueKey">TP-101</span>
+            <h2 id="detailModalTitle">Детали задачи</h2>
+          </div>
+          <button type="button" class="btn btn-ghost" id="closeDetailModalBtn" aria-label="Закрыть детали задачи">
+            <span>Закрыть</span>
+          </button>
+        </div>
+
+        <p id="detailDescription" class="field-hint"></p>
+
+        <div class="modal-grid-2">
+          <div class="field">
+            <span class="field-label">Статус и переходы</span>
+            <div class="actions-page" id="detailTransitionButtons"></div>
+          </div>
+          <label class="field">
+            <span class="field-label">Исполнитель</span>
+            <select class="select" id="detailAssigneeSelect"></select>
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="task-card-top">
+            <span class="field-label">Списание времени (Worklog)</span>
+            <span class="task-key" id="detailTimeSummary">0 / 0 мин</span>
+          </div>
+
+          <form id="worklogForm" class="modal-grid-2" novalidate>
+            <label class="field">
+              <span class="field-label">Минуты (1–1440)</span>
+              <input class="input" id="worklogMinutesInput" type="number" min="1" max="1440" value="30" />
+            </label>
+            <label class="field">
+              <span class="field-label">Комментарий</span>
+              <input class="input" id="worklogCommentInput" type="text" placeholder="Что выполнено" />
+            </label>
+          <div class="actions-modal modal-span-2">
+            <button type="submit" class="btn btn-primary" id="submitWorklogBtn">
+              <span>Списать время</span>
+            </button>
+          </div>
+          </form>
+
+          <div class="worklog-list" id="detailWorklogList"></div>
+        </div>
+
+        <div class="actions-modal">
+          <button type="button" class="btn btn-danger" id="deleteTaskBtn">
+            <span>Удалить задачу</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="doneDetailBtn">
+            <span>Закрыть карточку</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

@@ -3,6 +3,18 @@
 Все значимые изменения проекта **TaskPulse** документируются в этом файле.
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), проект следует [Semantic Versioning 2.0.0](https://semver.org/lang/ru/).
 
+## [Unreleased] - 2026-12-10 (Full-Stack Web & SQLite)
+
+### Added
+- Реализован слой постоянного хранения `SQLiteStorage` (`src/infrastructure/database.py`) и предзаполнение демо-окружения (`src/infrastructure/seed.py`): пользователи, задачи (`TP-XXX`), ворклоги, настройки WIP-лимитов, счётчик задач и журнал аудита сохраняются на диск между запусками (`PRAGMA foreign_keys = ON`, параметризованный SQL, потокобезопасность `RLock`).
+- Реализован полноценный серверный веб-слой на **FastAPI** (`src/server/app.py`, `src/server/api/routes.py`, `src/server/api/schemas.py`): 11 REST-эндпоинтов (`/api/health`, `/api/state`, `/api/auth/login`, `/api/auth/switch`, `/api/tasks`, `/api/tasks/{id}/status`, `/api/tasks/{id}/assignee`, `/api/tasks/{id}/worklogs`, `/api/tasks/{id}`, `/api/tasks/restore`, `/api/settings/wip`, `/api/demo/reset`), строгая валидация DTO `extra="forbid"`, security-заголовки и `HttpOnly`/`SameSite=lax` cookie-сессии.
+- Встроен и подключён живой веб-интерфейс в `src/server/web/` (Kanban-доска, модалки, аналитика Burndown/Timesheet, настройки WIP и аудит), работающий по REST API напрямую с `TaskPulseApp` и `SQLiteStorage` (с сохранением оффлайн-демо fallback на `localStorage` для GitHub Pages).
+- Добавлены CLI-флаги `--web`, `--host`, `--port` и `--db` в `src/main.py`, а также файл runtime-зависимостей `requirements.txt` (`fastapi`, `uvicorn`).
+- Добавлены интеграционные и API-тесты `tests/test_sqlite_storage.py` и `tests/test_web_api.py` (всего `85` автотестов, покрытие `92.9%`).
+
+### Changed
+- Обновлены `TaskPulseApp` (`src/app.py`) и сервисы `AuthService`, `TaskService`, `TimeTrackingService` для опциональной прозрачной синхронизации с `SQLiteStorage` без поломки существующих CLI и in-memory сценариев.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added
