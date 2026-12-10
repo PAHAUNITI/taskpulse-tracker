@@ -5,7 +5,7 @@
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Optional, Set
+from typing import Any, Dict, List, Optional, Set
 
 from src.domain.contracts import User, UserRole
 from src.domain.exceptions import (
@@ -59,17 +59,30 @@ class AuthSession:
 class AuthService:
     """Сервис управления пользователями и сессиями аутентификации."""
 
-    def __init__(self) -> None:
+    def __init__(self, storage: Optional[Any] = None) -> None:
+        self._storage = storage
         self._users: Dict[str, UserCredentials] = {}
+        self._full_names: Dict[str, str] = {}
         self._sessions: Dict[str, AuthSession] = {}
+        if self._storage is not None:
+            self.reload_from_storage()
 
-    @staticmethod
-    def _to_user(creds: UserCredentials) -> User:
+    def reload_from_storage(self) -> None:
+        """Загружает пользователей из постоянного хранилища SQLite."""
+        self._users.clear()
+        self._full_names.clear()
+        if self._storage is None:
+            return
+        for creds, full_name in self._storage.load_users():
+            self._users[creds.username] = creds
+            self._full_names[creds.id] = full_name
+
+    def _to_user(self, creds: UserCredentials) -> User:
         """Преобразует учетные данные в публичную доменную сущность User."""
         return User(
             id=creds.id,
             username=creds.username,
-            full_name=creds.username.capitalize(),
+            full_name=self._full_names.get(creds.id) or creds.username.capitalize(),
             email=creds.email,
             role=creds.role,
         )
@@ -98,6 +111,7 @@ class AuthService:
         password: str,
         role: UserRole = UserRole.DEVELOPER,
         iterations: int = DEFAULT_PBKDF2_ITERATIONS,
+        full_name: Optional[str] = None,
     ) -> User:
         """Регистрирует пользователя с валидацией, нормализацией и хэшированием."""
         clean_id = require_non_empty_string(
@@ -130,6 +144,10 @@ class AuthService:
             iterations=iterations,
         )
         self._users[clean_username] = creds
+        if full_name:
+            self._full_names[clean_id] = full_name.strip()
+        if self._storage is not None:
+            self._storage.upsert_user(creds, self._full_names.get(clean_id))
         logger.info(
             "User registered: id=%s username=%s role=%s",
             clean_id,
@@ -195,6 +213,28 @@ class AuthService:
             if creds.id == clean_id:
                 return self._to_user(creds)
         raise NotFoundError(f"Пользователь с идентификатором '{clean_id}' не найден.")
+
+    def list_users(self) -> List[User]:
+        """Возвращает список всех зарегистрированных пользователей (без секретов)."""
+        return [self._to_user(creds) for creds in self._users.values()]
+
+    def issue_session_for_user_id(
+        self, user_id: str, expiry_minutes: int = DEFAULT_SESSION_EXPIRY_MINUTES
+    ) -> AuthSession:
+        """Создает сессию безопасности по проверенному идентификатору пользователя."""
+        user = self.get_user(user_id)
+        token = secrets.token_hex(SESSION_TOKEN_BYTES)
+        now = datetime.now(timezone.utc)
+        session = AuthSession(
+            token=token,
+            user_id=user.id,
+            username=user.username,
+            role=user.role,
+            created_at=now.isoformat(),
+            expires_at=now + timedelta(minutes=expiry_minutes),
+        )
+        self._sessions[token] = session
+        return session
 
     def get_user_by_username(self, username: str) -> Optional[User]:
         """Возвращает иммутабельный объект пользователя по логину."""

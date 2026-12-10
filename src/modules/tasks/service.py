@@ -2,7 +2,7 @@
 Сервис управления задачами (Task & Kanban Engine).
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from src.domain.contracts import (
     Task,
@@ -51,10 +51,32 @@ DEFAULT_WIP_LIMITS: Dict[TaskStatus, int] = {
 class TaskService:
     """Сервис управления жизненным циклом задач и канбан-доски."""
 
-    def __init__(self):
+    def __init__(self, storage: Optional[Any] = None) -> None:
+        self._storage = storage
         self._tasks: Dict[str, Task] = {}
+        self._deleted_stack: List[Task] = []
         self._task_counter: int = INITIAL_TASK_COUNTER
         self._wip_limits: Dict[TaskStatus, int] = dict(DEFAULT_WIP_LIMITS)
+        if self._storage is not None:
+            self.reload_from_storage()
+
+    def reload_from_storage(self) -> None:
+        """Синхронизирует состояние задач, счетчика и WIP-лимитов с SQLite."""
+        self._tasks.clear()
+        self._deleted_stack.clear()
+        self._task_counter = INITIAL_TASK_COUNTER
+        self._wip_limits = dict(DEFAULT_WIP_LIMITS)
+        if self._storage is None:
+            return
+        for task in self._storage.load_tasks():
+            self._tasks[task.id] = task
+        raw_counter = self._storage.get_setting("task_counter")
+        if raw_counter and raw_counter.isdigit():
+            self._task_counter = int(raw_counter)
+        for status in TaskStatus:
+            raw_limit = self._storage.get_setting(f"wip_{status.value}")
+            if raw_limit is not None and raw_limit.isdigit():
+                self._wip_limits[status] = int(raw_limit)
 
     def set_wip_limit(
         self, status: TaskStatus, limit: int, actor_role: UserRole
@@ -76,6 +98,8 @@ class TaskService:
             )
         )
         self._wip_limits[status] = valid_limit
+        if self._storage is not None:
+            self._storage.set_setting(f"wip_{status.value}", str(valid_limit))
 
     def create_task(
         self,
@@ -131,6 +155,9 @@ class TaskService:
             estimated_hours=valid_hours,
         )
         self._tasks[task_id] = task
+        if self._storage is not None:
+            self._storage.upsert_task(task)
+            self._storage.set_setting("task_counter", str(self._task_counter))
         logger.info(
             "Task created: key=%s priority=%s est_min=%s",
             issue_key,
@@ -168,6 +195,8 @@ class TaskService:
         if task.id not in self._tasks:
             raise NotFoundError(f"Невозможно сохранить несуществующую задачу '{task.id}'.")
         self._tasks[task.id] = task
+        if self._storage is not None:
+            self._storage.upsert_task(task)
 
     def get_tasks_by_status(self, status: TaskStatus) -> List[Task]:
         """Возвращает список задач в определенном статусе."""
@@ -216,6 +245,8 @@ class TaskService:
 
         self._ensure_wip_capacity(new_status)
         self._tasks[task.id] = updated
+        if self._storage is not None:
+            self._storage.upsert_task(updated)
         logger.info(
             "Task moved: key=%s %s -> %s",
             task.issue_key,
@@ -233,8 +264,35 @@ class TaskService:
             logger.warning("Assign denied on %s for role=%s", task.issue_key, actor_role.value)
             raise PermissionDeniedError(str(err)) from err
         self._tasks[task.id] = updated
+        if self._storage is not None:
+            self._storage.upsert_task(updated)
         logger.info("Task assigned: key=%s assignee_id=%s", task.issue_key, assignee_id)
         return updated
+
+    def delete_task(self, task_id: str, actor_role: UserRole) -> Task:
+        """Удаляет задачу (мягко в БД для поддержки Undo) с проверкой прав RBAC."""
+        ensure_not_observer(
+            actor_role, "удаление задачи", logger=logger, log_context=f"t={task_id}"
+        )
+        task = self.find_task(task_id)
+        del self._tasks[task.id]
+        self._deleted_stack.append(task)
+        if self._storage is not None:
+            self._storage.soft_delete_task(task.id)
+        return task
+
+    def restore_last_deleted(self, actor_role: UserRole) -> Optional[Task]:
+        """Восстанавливает последнюю удаленную задачу из буфера Undo."""
+        ensure_not_observer(actor_role, "восстановление задачи", logger=logger)
+        if not self._deleted_stack:
+            return None
+        task = self._deleted_stack.pop()
+        if self._storage is not None:
+            restored = self._storage.restore_task(task.id)
+            if restored is not None:
+                task = restored
+        self._tasks[task.id] = task
+        return task
 
     @staticmethod
     def _matches_filter(

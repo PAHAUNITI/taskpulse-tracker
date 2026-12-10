@@ -23,10 +23,10 @@
     <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-27272A?style=flat-square&logo=python&logoColor=E4E4E7" alt="Python 3.12" />
   </a>
   <a href="docs/testing/UNIT_TEST_REPORT.md">
-    <img src="https://img.shields.io/badge/Tests-78%20Passed-27272A?style=flat-square&logo=pytest&logoColor=E4E4E7" alt="78 Passed" />
+    <img src="https://img.shields.io/badge/Tests-85%20Passed-27272A?style=flat-square&logo=pytest&logoColor=E4E4E7" alt="85 Passed" />
   </a>
   <a href="docs/metrics/QUALITY_ASSESSMENT.md">
-    <img src="https://img.shields.io/badge/Coverage-96.0%25%20Branches-27272A?style=flat-square" alt="Coverage 96.0%" />
+    <img src="https://img.shields.io/badge/Coverage-92.9%25%20Branches-27272A?style=flat-square" alt="Coverage 92.9%" />
   </a>
   <a href="pyproject.toml">
     <img src="https://img.shields.io/badge/Ruff-0%20Errors-27272A?style=flat-square&logo=ruff&logoColor=E4E4E7" alt="Ruff 0 Errors" />
@@ -83,64 +83,70 @@
 
 ## Архитектура системы
 
-Подсистемы изолированы в вертикальные модули, общаются через строгие иммутабельные `@dataclass(frozen=True)` контракты и объединены единым фасадом с внедрением зависимостей (`TaskPulseApp`):
+Подсистемы изолированы в вертикальные модули, общаются через строгие иммутабельные `@dataclass(frozen=True)` контракты и объединены единым фасадом с внедрением зависимостей (`TaskPulseApp`). В режиме `--web` поверх того же ядра запускается FastAPI REST API + встроенный Web UI с постоянным хранением в `SQLiteStorage`:
 
 ```mermaid
 flowchart LR
-    CLI["CLI & E2E Demo<br/>(src/main.py)"] --> APP["Facade & DI Container<br/>(src/app.py · TaskPulseApp)"]
+    WEB["Web UI + FastAPI API<br/>(src/server/)"] --> APP["Facade & DI Container<br/>(src/app.py · TaskPulseApp)"]
+    CLI["CLI & E2E Demo<br/>(src/main.py)"] --> APP
     APP --> AUTH["Auth & RBAC<br/>(modules/auth)"]
     APP --> TASKS["Kanban & WIP<br/>(modules/tasks)"]
     APP --> TIME["Time & Burndown<br/>(modules/time_tracking)"]
     AUTH & TASKS & TIME --> DOMAIN["Domain Contracts & Validators<br/>(src/domain · frozen dataclasses)"]
+    APP & AUTH & TASKS & TIME --> DB["SQLiteStorage & Seed<br/>(src/infrastructure/database.py)"]
     APP & CLI --> INFRA["Logger + SensitiveDataFilter<br/>& AppConfig (config/)"]
 ```
 
 | Слой / Модуль | Назначение | Покрытие |
 | :--- | :--- | :---: |
-| [`src/app.py`](src/app.py) | Фасад `TaskPulseApp`, управление сессиями и DI-связывание сервисов | `100.0%` |
+| [`src/app.py`](src/app.py) | Фасад `TaskPulseApp`, управление сессиями и DI-связывание сервисов | `97.5%` |
 | [`src/domain/`](src/domain/contracts.py) | Иммутабельные сущности, переходы Kanban, 9 классов `DomainError`, валидаторы | `98.3%–100%` |
-| [`src/modules/auth/`](src/modules/auth/service.py) | Регистрация, `PBKDF2-HMAC-SHA256`, проверка email без ReDoS, сессии | `100.0%` |
-| [`src/modules/tasks/`](src/modules/tasks/service.py) | Создание тикетов (`TP-XXX`), однопроходная фильтрация, контроль WIP | `99.3%–100%` |
-| [`src/modules/time_tracking/`](src/modules/time_tracking/service.py) | Учёт `Worklog` и расчёт Burndown-отчёта спринта | `100.0%` |
-| [`src/main.py`](src/main.py) | Единая точка входа (`--version`, `--demo`, `--interactive`) | `89.4%` |
+| [`src/modules/auth/`](src/modules/auth/service.py) | Регистрация, `PBKDF2-HMAC-SHA256`, проверка email без ReDoS, сессии | `98.8%–100%` |
+| [`src/modules/tasks/`](src/modules/tasks/service.py) | Создание тикетов (`TP-XXX`), однопроходная фильтрация, контроль WIP | `97.0%–100%` |
+| [`src/modules/time_tracking/`](src/modules/time_tracking/service.py) | Учёт `Worklog` и расчёт Burndown-отчёта спринта | `97.0%–100%` |
+| [`src/infrastructure/`](src/infrastructure/database.py) | Потокобезопасная БД `SQLiteStorage`, `seed.py` и `SensitiveDataFilter` | `83.3%–100%` |
+| [`src/server/`](src/server/app.py) | FastAPI-приложение (`11` REST-эндпоинтов), Pydantic DTO, статика Web UI | `82.0%–90.7%` |
+| [`src/main.py`](src/main.py) | Единая точка входа (`--version`, `--demo`, `--interactive`, `--web`, `--db`) | `87.6%` |
 
 ---
 
 ## Технологический стек и системные требования
 
-- **Текущая версия продукта:** **`v1.0.0`** (тег [`v1.0.0`](https://github.com/PAHAUNITI/taskpulse-tracker/releases/tag/v1.0.0)).
+- **Текущая версия продукта:** **`v1.0.0`** (тег [`v1.0.0`](https://github.com/PAHAUNITI/taskpulse-tracker/releases/tag/v1.0.0) + Full-Stack Web & SQLite на `main`).
 - **Операционная система:** Windows 10/11 (x64), Linux (Ubuntu 22.04+, Debian 12+), macOS 13+.
 - **Базовое ПО:** Python **`>= 3.11`** (проверено на `3.12.10`), Git `>= 2.30`, `pip` и `venv`.
 - **Аппаратные требования:** 64-битный CPU, от 512 МБ RAM, от 150 МБ свободного места на диске.
-- **Стек технологий:** стандартная библиотека Python (0 внешних runtime-зависимостей ядра), `pytest` (`>= 9.0.0`), `pytest-cov` (`>= 7.0.0`), `ruff` (`>= 0.15.0`), HTML5/CSS3/JS (веб-витрина GitHub Pages).
+- **Стек технологий:** стандартная библиотека Python (включая `sqlite3`), **FastAPI** (`>= 0.115.0`) + **Uvicorn** (`>= 0.30.0`), `httpx` (`>= 0.28.0`), `pytest` (`>= 9.0.0`), `pytest-cov` (`>= 7.0.0`), `ruff` (`>= 0.15.0`), HTML5/CSS3/JS Web UI.
 
 ---
 
 ## Быстрый старт
 
-> Подробная пошаговая инструкция по развёртыванию с `.venv`, настройкой окружения и проверкой приведена в [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md). Для освоения работы в CLI используйте [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md), при проблемах запуска — [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+> Подробная пошаговая инструкция по развёртыванию с `.venv`, настройкой окружения и проверкой приведена в [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md). Для освоения работы используйте [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md), при проблемах запуска — [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 ```bash
-# 1. Клонирование и установка зависимостей разработки (pytest, coverage, ruff)
+# 1. Клонирование и установка зависимостей (runtime Web/SQLite или полный dev-стек)
 git clone https://github.com/PAHAUNITI/taskpulse-tracker.git
 cd taskpulse-tracker
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt   # или pip install -r requirements.txt
 
 # 2. Проверка версии релиза и активной конфигурации
 python -m src.main --version
 
-# 3. Автоматический сквозной прогон 5 интеграционных сценариев
-python -m src.main --demo
+# 3. Запуск Full-Stack веб-приложения (FastAPI REST API + SQLite + Web UI на http://127.0.0.1:8000)
+python -m src.main --web
 
-# 4. Интерактивное консольное меню оператора (с подсказками задач и статусов)
+# 4. Интерактивное консольное меню (в памяти или с общей БД SQLite)
 python -m src.main --interactive
+python -m src.main --interactive --db
 
-# 5. Полная проверка качества кода и автотестов (CI Gate)
+# 5. Автоматический сквозной прогон 5 интеграционных сценариев (--demo) и CI Gate
+python -m src.main --demo
 ruff check src/ tests/ config/
 pytest -v --cov=src --cov-branch --cov-report=term-missing
 ```
 
-> **Демо в браузере (GitHub Pages):** статический интерактивный прототип Web UI размещён на отдельной ветке `gh-pages` и доступен онлайн: [https://pahauniti.github.io/taskpulse-tracker/](https://pahauniti.github.io/taskpulse-tracker/). Основной backend/CLI работает на Python локально (подробнее — в [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md)).
+> **Демо в браузере (GitHub Pages):** статический интерактивный прототип Web UI доступен на [https://pahauniti.github.io/taskpulse-tracker/](https://pahauniti.github.io/taskpulse-tracker/) (работает автономно на `localStorage`). Для полноценной работы с REST API и постоянной БД SQLite запускайте `python -m src.main --web` локально.
 
 ---
 
@@ -227,25 +233,26 @@ taskpulse-tracker/
 │   └── visuals/                           # Генераторы диаграмм, скриншотов и баннеров GitHub
 ├── src/
 │   ├── app.py                             # Фасад приложения и DI-контейнер (TaskPulseApp)
-│   ├── main.py                            # Единая точка входа (--version, --demo, --interactive)
+│   ├── main.py                            # Единая точка входа (--version, --demo, --interactive, --web, --db)
 │   ├── domain/                            # Контракты, исключения DomainError и валидаторы
-│   ├── infrastructure/                    # Логирование с маскировкой секретов SensitiveDataFilter
+│   ├── infrastructure/                    # SQLiteStorage (database.py), сиды (seed.py) и SensitiveDataFilter
 │   ├── modules/                           # Изолированные модули auth, tasks и time_tracking
 │   ├── client/types/index.ts              # Каркас клиентских типов TypeScript
-│   └── server/api/routes.py               # Каркас будущих маршрутов API
-├── tests/                                 # 78 автотестов (unit + интеграция + CLI + регрессия)
+│   └── server/                            # FastAPI REST API (api/routes.py, schemas.py, app.py) и встроенный Web UI (web/)
+├── tests/                                 # 85 автотестов (unit + интеграция + SQLite + FastAPI API)
 ├── CHANGELOG.md                           # История изменений релиза (Keep a Changelog / SemVer)
 ├── CONTRIBUTING.md                        # Правила разработки и верификации PR
 ├── LICENSE                                # Лицензия MIT
 ├── pyproject.toml                         # Конфигурация Ruff (line-length=100), pytest и coverage
-├── requirements-dev.txt                   # Зависимости тестовой среды и анализаторов
+├── requirements.txt                       # Runtime-зависимости веб-сервера (fastapi, uvicorn)
+├── requirements-dev.txt                   # Зависимости тестовой среды, API-клиента (httpx) и анализаторов
 └── README.md                              # Главная витрина проекта
 ```
 
 </details>
 
 <details>
-<summary><b>Хронология производственной практики (Дни 1–15)</b></summary>
+<summary><b>Хронология производственной практики (Дни 1–16)</b></summary>
 
 - [x] **День 1:** Анализ предметной области, ролевая модель, спецификация MVP (MoSCoW), инициализация Git.
 - [x] **День 2:** Формализация `FR-01`..`FR-12` и `NFR-01`..`NFR-10`, UML Use Case диаграмма.
@@ -262,10 +269,11 @@ taskpulse-tracker/
 - [x] **День 13:** Стратегия Git Flow (`GIT_WORKFLOW.md`), ветки `develop` и `feature/*`, PR #2, ручное разрешение merge-конфликта, релиз `v1.0.0` (`78` тестов, `CHANGELOG.md`, `RELEASE_NOTES.md`, GitHub Pages `gh-pages`).
 - [x] **День 14:** Пользовательская и техническая документация (`USER_GUIDE.md`, `INSTALLATION_GUIDE.md`, `TROUBLESHOOTING.md`), обновление `README.md` и проверка установки в изолированном `.venv`.
 - [x] **День 15:** Презентация (`Project_Presentation.pptx` / `.pdf`, 15 слайдов), текст выступления на 8.5 мин (`Speech.docx`), 18 вопросов комиссии (`Defense_Questions.docx`) и репетиция защиты.
+- [x] **Full-Stack Update:** Постоянное хранилище `SQLiteStorage` (`src/infrastructure/database.py`), живой REST API на `FastAPI` (`src/server/`), подключённый Web UI и режим `--web` / `--interactive --db` (`85` тестов, `92.9%` coverage).
 
 </details>
 
-**Текущая веха:** выпущен релиз **`v1.0.0`**, проверен комплект пользовательской/установочной документации и подготовлен полный пакет материалов к защите проекта (`presentation/`).
+**Текущая веха:** выпущен релиз **`v1.0.0`** и развёрнут полноценный **Full-Stack стек** (`FastAPI` + `SQLite` + подключённый `Web UI` + `CLI`), проверенный автотестами (`85 passed`, `92.9%`) и живым браузерным E2E.
 
 ---
 
