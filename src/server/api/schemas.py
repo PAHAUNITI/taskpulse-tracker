@@ -3,7 +3,7 @@
 Запрещают передачу лишних полей (Mass Assignment protection: extra='forbid').
 """
 
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,8 +15,20 @@ class _StrictRequest(BaseModel):
 
 
 class LoginRequest(_StrictRequest):
-    username: str = Field(..., min_length=1, max_length=64)
+    username: str = Field(..., min_length=1, max_length=120)
     password: str = Field(..., min_length=1, max_length=128)
+
+
+class RegisterRequest(_StrictRequest):
+    username: str = Field(..., min_length=3, max_length=50)
+    fullName: str = Field("", max_length=100)
+    email: str = Field(..., min_length=5, max_length=120)
+    password: str = Field(..., min_length=6, max_length=128)
+    consentPd: bool = False
+
+
+class UpdateRoleRequest(_StrictRequest):
+    role: str = Field(..., min_length=1, max_length=32)
 
 
 class SwitchUserRequest(_StrictRequest):
@@ -30,6 +42,7 @@ class CreateTaskRequest(_StrictRequest):
     priority: str = "MEDIUM"
     estimatedHours: Union[float, int, str] = 2.0
     assigneeId: Optional[str] = ""
+    sprintId: Optional[str] = None
 
 
 class MoveStatusRequest(_StrictRequest):
@@ -40,6 +53,10 @@ class AssignTaskRequest(_StrictRequest):
     assigneeId: Optional[str] = ""
 
 
+class AssignSprintRequest(_StrictRequest):
+    sprintId: Optional[str] = None
+
+
 class LogWorkRequest(_StrictRequest):
     durationMinutes: Any
     comment: Optional[str] = ""
@@ -48,6 +65,30 @@ class LogWorkRequest(_StrictRequest):
 class WipLimitsRequest(_StrictRequest):
     inProgressLimit: Any
     codeReviewLimit: Any
+
+
+class CreateSprintRequest(_StrictRequest):
+    name: str = Field(..., min_length=2, max_length=100)
+    goal: str = Field("", max_length=300)
+    startDate: str = ""
+    endDate: str = ""
+    activate: bool = True
+
+
+class CreateCommentRequest(_StrictRequest):
+    body: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatMessageRequest(_StrictRequest):
+    channel: str = Field("general", min_length=1, max_length=128)
+    recipientId: Optional[str] = ""
+    body: str = Field(..., min_length=1, max_length=4000)
+
+
+class NoteUpsertRequest(_StrictRequest):
+    id: Optional[str] = None
+    title: str = Field(..., min_length=1, max_length=160)
+    content: str = Field("", max_length=8000)
 
 
 def serialize_user(user: User) -> Dict[str, str]:
@@ -72,6 +113,7 @@ def serialize_task(task: Task) -> Dict[str, Any]:
         "status": task.status.value,
         "creatorId": task.creator_id,
         "assigneeId": task.assignee_id or "",
+        "sprintId": task.sprint_id or "",
         "estimatedMinutes": task.estimated_minutes,
         "spentMinutes": task.spent_minutes,
         "remainingMinutes": task.remaining_minutes,
@@ -91,26 +133,62 @@ def serialize_worklog(wl: Worklog) -> Dict[str, Any]:
     }
 
 
-def build_workspace_state(app: Any) -> Dict[str, Any]:
+def build_workspace_state(
+    app: Any,
+    *,
+    online_ids: Optional[List[str]] = None,
+) -> Dict[str, Any]:
     """Формирует полный снимок состояния рабочего пространства для Web UI."""
     tasks = app.task_service.list_tasks()
     metrics = app.get_sprint_metrics(40.0)
     wip_limits = {
         st.value: app.task_service._wip_limits.get(st, 0) for st in TaskStatus
     }
-    current_uid = app.current_user.id if app.current_user else ""
+    current_user = app.current_user
+    current_uid = current_user.id if current_user else ""
+
+    sprints: List[Dict[str, Any]] = []
+    comments: List[Dict[str, Any]] = []
+    attachments: List[Dict[str, Any]] = []
+    personal_notes: List[Dict[str, Any]] = []
+    active_sprint_id = ""
+    sprint_name = "Sprint 01 — Основной поток"
+
+    collab = getattr(app, "collab", None)
+    if collab is not None:
+        default_sprint = collab.ensure_default_sprint()
+        sprints = collab.list_sprints()
+        active_sprint_id = default_sprint["id"]
+        sprint_name = default_sprint["name"]
+        comments = collab.list_comments()
+        attachments = collab.list_attachments()
+        if current_uid:
+            personal_notes = collab.list_notes(current_uid)
+
     return {
         "currentUserId": current_uid,
-        "sprintName": "Sprint 04 — Core & Web Platform",
+        "sprintName": sprint_name,
+        "activeSprintId": active_sprint_id,
+        "sprints": sprints,
         "sprintCapacityHours": 40,
         "taskCounter": app.task_service._task_counter,
         "wipLimits": wip_limits,
         "users": [serialize_user(u) for u in app.auth_service.list_users()],
+        "onlineUserIds": online_ids or [],
         "tasks": [serialize_task(t) for t in reversed(tasks)],
         "worklogs": [serialize_worklog(w) for w in app.time_service.list_worklogs()],
+        "comments": comments,
+        "attachments": attachments,
+        "personalNotes": personal_notes,
         "metrics": metrics,
         "auditLog": app.get_audit_log(),
         "canUndoDelete": bool(app.task_service._deleted_stack),
+        "features": {
+            "allowDemoSwitch": app.config.allow_demo_switch,
+            "publicRegister": app.config.public_register,
+            "environment": app.config.environment,
+            "maxUploadMb": app.config.max_upload_mb,
+        },
     }
 
 

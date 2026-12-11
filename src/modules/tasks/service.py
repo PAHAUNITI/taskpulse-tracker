@@ -2,6 +2,7 @@
 Сервис управления задачами (Task & Kanban Engine).
 """
 
+from dataclasses import replace
 from typing import Any, Dict, List, Optional
 
 from src.domain.contracts import (
@@ -111,6 +112,7 @@ class TaskService:
         estimated_hours: float,
         creator_id: str,
         actor_role: UserRole,
+        sprint_id: Optional[str] = None,
     ) -> Task:
         """Создает задачу в бэклоге с автогенерацией уникального ключа TP-XXX."""
         ensure_not_observer(
@@ -153,6 +155,7 @@ class TaskService:
             priority=priority,
             creator_id=creator_id,
             estimated_hours=valid_hours,
+            sprint_id=sprint_id,
         )
         self._tasks[task_id] = task
         if self._storage is not None:
@@ -267,6 +270,33 @@ class TaskService:
         if self._storage is not None:
             self._storage.upsert_task(updated)
         logger.info("Task assigned: key=%s assignee_id=%s", task.issue_key, assignee_id)
+        return updated
+
+    def claim_task(self, task_id: str, actor_id: str, actor_role: UserRole) -> Task:
+        """Позволяет разработчику или лиду взять свободную задачу на себя."""
+        ensure_not_observer(actor_role, "взятие задачи в работу", logger=logger)
+        task = self.find_task(task_id)
+        if task.assignee_id and task.assignee_id != actor_id and actor_role == UserRole.DEVELOPER:
+            raise PermissionDeniedError(
+                "Задача уже назначена на другого участника. Обратитесь к Team Lead."
+            )
+        updated = replace(task, assignee_id=actor_id)
+        self._tasks[task.id] = updated
+        if self._storage is not None:
+            self._storage.upsert_task(updated)
+        logger.info("Task claimed: key=%s by user_id=%s", task.issue_key, actor_id)
+        return updated
+
+    def assign_sprint(
+        self, task_id: str, sprint_id: Optional[str], actor_role: UserRole
+    ) -> Task:
+        """Привязывает задачу к указанному спринту."""
+        ensure_not_observer(actor_role, "перенос задачи в спринт", logger=logger)
+        task = self.find_task(task_id)
+        updated = replace(task, sprint_id=sprint_id)
+        self._tasks[task.id] = updated
+        if self._storage is not None:
+            self._storage.upsert_task(updated)
         return updated
 
     def delete_task(self, task_id: str, actor_role: UserRole) -> Task:

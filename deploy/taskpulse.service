@@ -1,0 +1,27 @@
+# Systemd unit для запуска TaskPulse напрямую на Ubuntu / Debian Linux (без Docker)
+# Скопируйте в /etc/systemd/system/taskpulse.service
+
+[Unit]
+Description=TaskPulse Team Issue Tracker & Kanban Web Server
+After=network.target
+
+[Service]
+Type=simple
+User=taskpulse
+Group=taskpulse
+WorkingDirectory=/opt/taskpulse-tracker
+Environment="APP_ENV=production"
+Environment="DATABASE_URL=sqlite:///opt/taskpulse-tracker/data/taskpulse.db"
+Environment="UPLOAD_DIR=/opt/taskpulse-tracker/data/uploads"
+Environment="LOG_FILE=/opt/taskpulse-tracker/data/application.log"
+Environment="TASKPULSE_SEED_DEMO=false"
+Environment="TASKPULSE_ALLOW_DEMO_SWITCH=false"
+Environment="TASKPULSE_PUBLIC_REGISTER=true"
+ExecStart=/opt/taskpulse-tracker/.venv/bin/python -m src.main --web --host 127.0.0.1 --port 8000 --no-seed
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

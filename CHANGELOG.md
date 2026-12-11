@@ -3,7 +3,19 @@
 Все значимые изменения проекта **TaskPulse** документируются в этом файле.
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), проект следует [Semantic Versioning 2.0.0](https://semver.org/lang/ru/).
 
-## [Unreleased] - 2026-12-10 (Full-Stack Web & SQLite)
+## [Unreleased] - 2026-12-11 (Team Collaboration & Linux Deploy)
+
+### Added
+- **Многопользовательская аутентификация и изоляция сессий:** публичная регистрация (`/api/auth/register`), вход по логину или email (`/api/auth/login`), выход (`/api/auth/logout`), управление ролями (`/api/users/{id}/role`) и постоянное хранение `HttpOnly` cookie-сессий в таблице SQLite `web_sessions` (`src/infrastructure/database.py`, `src/modules/auth/service.py`). В режиме `--no-seed` первый зарегистрированный пользователь получает права `ADMINISTRATOR`, последующие — `DEVELOPER`.
+- **Командная работа над задачами и спринтами (`src/infrastructure/collab_store.py`, `src/server/api/collab_routes.py`):**
+  - полноценное управление спринтами (`sprints`, создание, активация, фильтрация доски/аналитики, смена спринта у задачи);
+  - самостоятельный захват задачи в работу (`POST /api/tasks/{id}/claim`);
+  - комментарии к задачам (`task_comments`) и безопасная загрузка/скачивание файлов (`task_attachments` с проверкой расширений, лимитом `MAX_UPLOAD_MB`, UUID-именами на диске и RFC 5987 `Content-Disposition: attachment`).
+- **Чаты и личные заметки в реальном времени (`src/server/realtime.py`):** WebSocket-хаб `/ws` (`RealtimeHub`), общий канал команды `#general`, приватные личные диалоги 1-на-1 (`dm:<u1>:<u2>` с защитой от IDOR при рассылке и чтении), индикатор онлайн-пользователей и приватные заметки каждого пользователя (`personal_notes`).
+- **Инфраструктура для развёртывания на Linux VPS:** флаг `--no-seed` в `src/main.py`, расширенные настройки окружения в `config/settings.py` и `config/.env.example`, rootless `Dockerfile`, `docker-compose.yml`, `deploy/nginx-taskpulse.conf`, `deploy/taskpulse.service` и руководство [`docs/DEPLOY_LINUX.md`](docs/DEPLOY_LINUX.md).
+- **Тестовый набор:** добавлены тесты командного API, безопасности вложений/скачивания и WebSocket-изоляции (`tests/test_collab_api.py`, `tests/test_attachments_and_ws.py`), всего `89` автотестов (`88.7%` branch/statement coverage).
+
+## [1.0.1-dev] - 2026-12-10 (Full-Stack Web & SQLite)
 
 ### Added
 - Реализован слой постоянного хранения `SQLiteStorage` (`src/infrastructure/database.py`) и предзаполнение демо-окружения (`src/infrastructure/seed.py`): пользователи, задачи (`TP-XXX`), ворклоги, настройки WIP-лимитов, счётчик задач и журнал аудита сохраняются на диск между запусками (`PRAGMA foreign_keys = ON`, параметризованный SQL, потокобезопасность `RLock`).

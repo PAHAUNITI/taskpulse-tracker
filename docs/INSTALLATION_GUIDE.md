@@ -28,14 +28,16 @@
 
 | Пакет | Минимальная версия | Проверено на | Назначение в проекте |
 | :--- | :--- | :--- | :--- |
-| `fastapi` | `>= 0.115.0` | `0.143.2` | REST API и раздача веб-интерфейса в режиме `--web` |
-| `uvicorn` | `>= 0.30.0` | `0.54.0` | ASGI-сервер для локального запуска Full-Stack приложения |
+| `fastapi` | `>= 0.115.0` | `0.143.2` | REST API, WebSocket `/ws` и раздача веб-интерфейса в режиме `--web` |
+| `uvicorn` | `>= 0.30.0` | `0.54.0` | ASGI-сервер для локального и серверного запуска приложения |
+| `python-multipart` | `>= 0.0.12` | `0.0.32` | Парсинг `multipart/form-data` при загрузке вложений к задачам |
 | `httpx` | `>= 0.28.0` | `0.28.1` | Тестирование REST API через `fastapi.testclient.TestClient` |
-| `pytest` | `>= 9.0.0` | `9.2.0` | Запуск `85` модульных, интеграционных, SQLite и API-тестов |
+| `pytest` | `>= 9.0.0` | `9.2.0` | Запуск `89` модульных, интеграционных, SQLite и WebSocket/API-тестов |
 | `pytest-cov` | `>= 7.0.0` | `7.1.0` | Расчёт покрытия строк и условных ветвлений (`--cov-branch`) |
 | `ruff` | `>= 0.15.0` | `0.15+ / CI` | Статический анализатор кода и проверка правил сложности `C901` |
 | `python-docx` | `>= 1.2.0` | `1.2.0` | Программная генерация отчётов практики `.docx` (в `scripts/reports/`) |
 | `pillow` | `>= 12.0.0` | `12.x` | Рендеринг визуальных отчётных скриншотов (в `scripts/visuals/`) |
+| `python-pptx` | `>= 1.0.0` | `1.0+` | Программная сборка презентации защиты проекта (в `scripts/reports/`) |
 
 ---
 
@@ -88,26 +90,26 @@ pip install -r requirements-dev.txt
 ### 4.1. Переменные окружения (`config/settings.py` и `config/.env.example`)
 Загрузчик `load_config()` в [`config/settings.py`](../config/settings.py) читает переменные окружения со следующими безопасными значениями по умолчанию (поэтому приложение запускается «из коробки» даже без создания `.env`):
 
-| Переменная | Значение по умолчанию | Описание |
-| :--- | :--- | :--- |
-| `APP_NAME` | `TaskPulse` | Отображаемое имя приложения |
-| `APP_VERSION` | `1.0.0` | Текущая версия сборки (`--version`) |
-| `APP_ENV` / `NODE_ENV` | `development` | Среда запуска (`development` / `production`) |
-| `WIP_LIMIT_DEFAULT` | `3` | Дефолтный WIP-лимит для новых колонок при настройке |
-| `PASSWORD_SALT_ROUNDS` | `100000` | Количество итераций PBKDF2-HMAC-SHA256 |
-| `LOG_FILE` | `application.log` | Путь к журналу событий приложения |
-| `LOG_LEVEL` | `DEBUG` | Уровень детализации логов (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
+| Переменная | Значение по умолчанию (`dev`) | Пример в `.env.example` (`prod`) | Описание |
+| :--- | :--- | :--- | :--- |
+| `APP_NAME` | `TaskPulse` | `TaskPulse` | Отображаемое имя приложения |
+| `APP_VERSION` | `1.0.0` | `1.0.0` | Текущая версия сборки (`--version`) |
+| `APP_ENV` / `NODE_ENV` | `development` | `production` | Среда запуска (`development` / `production`) |
+| `DATABASE_URL` | `sqlite:///taskpulse.db` | `sqlite:///data/taskpulse.db` | Путь к SQLite-базе данных |
+| `UPLOAD_DIR` | `uploads` | `data/uploads` | Каталог безопасного хранения файловых вложений |
+| `MAX_UPLOAD_MB` | `10` | `10` | Лимит размера одного вложения в МБ |
+| `WIP_LIMIT_DEFAULT` | `3` | `3` | Дефолтный WIP-лимит для колонок |
+| `PASSWORD_SALT_ROUNDS` | `100000` | `100000` | Количество итераций PBKDF2-HMAC-SHA256 |
+| `TASKPULSE_SEED_DEMO` | `true` (в dev) / `false` (в prod) | `false` | Заполнять ли пустую БД демо-учётками и задачами |
+| `TASKPULSE_ALLOW_DEMO_SWITCH` | `true` (в dev) / `false` (в prod) | `false` | Показывать ли быструю смену демо-профиля без пароля |
+| `TASKPULSE_PUBLIC_REGISTER` | `true` | `true` | Разрешить ли самостоятельную регистрацию новых участников |
+| `ALLOWED_ORIGINS` | — | `https://your-domain.example` | Список разрешённых CORS Origin через запятую |
+| `LOG_FILE` | `application.log` | `data/application.log` | Путь к журналу событий приложения |
+| `LOG_LEVEL` | `DEBUG` | `INFO` | Уровень детализации логов (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
-При необходимости переопределить параметры создайте рабочий конфиг из шаблона [`config/.env.example`](../config/.env.example):
-```powershell
-# Windows PowerShell
-Copy-Item config\.env.example .env
-```
-```bash
-# Linux / macOS
-cp config/.env.example .env
-```
-Для применения переменных из `.env` в текущей сессии оболочки экспортируйте их перед запуском (либо передайте напрямую в терминале, например `$env:APP_ENV="production"; python -m src.main --version`). **Файл `.env` добавлен в `.gitignore` и не должен попадать в Git.**
+`config/settings.py` автоматически подгружает `.env` из корня проекта или `config/.env`, если переменные не переданы извне. **Файл `.env` добавлен в `.gitignore` и не должен попадать в Git.**
+
+> Для продакшен-развёртывания на **Linux VPS** (через Docker Compose или `systemd` + `Nginx` с TLS и WebSocket `/ws`) используйте отдельную инструкцию [`docs/DEPLOY_LINUX.md`](DEPLOY_LINUX.md).
 
 ### 4.2. База данных SQLite (`SQLiteStorage`) и режимы изоляции
 - При запуске **`--web`** или **`--interactive --db`** приложение автоматически создаёт и использует локальную базу данных **SQLite** (по умолчанию файл `taskpulse.db` в корне репозитория либо путь из `DATABASE_URL`). Пользователи, задачи (`TP-XXX`), списания времени (`Worklog`), WIP-лимиты, счётчик тикетов и аудит-логи сохраняются на диск и доступны одновременно из Web UI и CLI (`--interactive --db`).
@@ -123,8 +125,9 @@ cp config/.env.example .env
 # 1. Просмотр текущей версии и активного окружения
 python -m src.main --version
 
-# 2. Запуск Full-Stack веб-приложения (FastAPI + SQLite + Web UI)
+# 2. Запуск Full-Stack веб-приложения (демо-режим или чистая БД --no-seed)
 python -m src.main --web --port 8000
+python -m src.main --web --host 0.0.0.0 --port 8000 --no-seed
 
 # 3. Интерактивное консольное меню (в памяти или с общей БД SQLite)
 python -m src.main --interactive
@@ -156,7 +159,7 @@ python -m src.main --demo
    ```bash
    pytest -v --cov=src --cov-branch --cov-report=term-missing
    ```
-   Ожидаемый результат: все `85` тестов имеют статус `PASSED`, итоговое покрытие ветвлений и инструкций — `92.9%`.
+   Ожидаемый результат: все `89` тестов имеют статус `PASSED`, итоговое покрытие ветвлений и инструкций — `88.7%`.
 
 Дополнительно проверьте, что после запуска `--demo` в корне каталога появился файл журнала `application.log` (закрывается корректно при завершении).
 
