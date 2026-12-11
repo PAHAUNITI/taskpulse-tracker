@@ -1,18 +1,18 @@
 /* Главный контроллер TaskPulse Web UI */
 
-import { renderAnalyticsView, renderSettingsView } from './analytics.js';
-import { initAuthOverlay, initSprintModal } from './auth_ui.js';
+import { renderAnalyticsView, renderSettingsView } from './analytics.js?v=1.1.0';
+import { initAuthOverlay, initSprintModal } from './auth_ui.js?v=1.1.0';
 import {
   applyTaskFilters,
   buildFilterToolbar,
   getRolePolicy,
   renderBacklogTable,
   renderKanbanBoard,
-} from './board.js';
-import { renderChatView, renderNotesView } from './collab_views.js';
-import { createIcon } from './icons.js';
-import { initCreateModal, initDetailModal, showToast } from './modals.js';
-import { store } from './store.js';
+} from './board.js?v=1.1.0';
+import { renderChatView, renderNotesView } from './collab_views.js?v=1.1.0';
+import { createIcon } from './icons.js?v=1.1.0';
+import { initCreateModal, initDetailModal, showToast } from './modals.js?v=1.1.0';
+import { store } from './store.js?v=1.1.0';
 
 const NAV_ITEMS = [
   { id: 'board', label: 'Доска Kanban', icon: 'kanban' },
