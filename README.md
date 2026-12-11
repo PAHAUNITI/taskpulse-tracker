@@ -26,7 +26,7 @@
     <img src="https://img.shields.io/badge/Tests-89%20Passed-27272A?style=flat-square&logo=pytest&logoColor=E4E4E7" alt="89 Passed" />
   </a>
   <a href="docs/metrics/QUALITY_ASSESSMENT.md">
-    <img src="https://img.shields.io/badge/Coverage-88.7%25%20Branches-27272A?style=flat-square" alt="Coverage 88.7%" />
+    <img src="https://img.shields.io/badge/Coverage-88.6%25%20Branches-27272A?style=flat-square" alt="Coverage 88.6%" />
   </a>
   <a href="pyproject.toml">
     <img src="https://img.shields.io/badge/Ruff-0%20Errors-27272A?style=flat-square&logo=ruff&logoColor=E4E4E7" alt="Ruff 0 Errors" />
@@ -281,11 +281,11 @@ taskpulse-tracker/
 - [x] **День 14:** Пользовательская и техническая документация (`USER_GUIDE.md`, `INSTALLATION_GUIDE.md`, `TROUBLESHOOTING.md`), обновление `README.md` и проверка установки в изолированном `.venv`.
 - [x] **День 15:** Презентация (`Project_Presentation.pptx` / `.pdf`, 15 слайдов), текст выступления на 8.5 мин (`Speech.docx`), 18 вопросов комиссии (`Defense_Questions.docx`) и репетиция защиты.
 - [x] **Full-Stack Update:** Постоянное хранилище `SQLiteStorage` (`src/infrastructure/database.py`), живой REST API на `FastAPI` (`src/server/`), подключённый Web UI и режим `--web` / `--interactive --db` (`85` тестов, `92.9%` coverage).
-- [x] **Team Collab & Linux Deploy:** Регистрация и изоляция cookie-сессий (`web_sessions`), спринты, захват задач, комментарии и файлы, общие и приватные чаты (`/ws`), личные заметки, `Dockerfile` и `deploy/` (`89` тестов, `88.7%` coverage).
+- [x] **Team Collab & Linux Deploy:** Регистрация и изоляция cookie-сессий (`web_sessions`), спринты, захват задач, комментарии и файлы, общие и приватные чаты (`/ws`), личные заметки, `Dockerfile` и `deploy/` (`89` тестов, `88.6%` coverage).
 
 </details>
 
-**Текущая веха:** выпущен релиз **`v1.0.0`** и развёрнута полноценная **командная веб-платформа** (`FastAPI` + `WebSocket` + `SQLite` + файловое хранилище + `Web UI` + `Docker/Linux`), проверенная автотестами (`89 passed`, `88.7%`) и живым браузерным E2E.
+**Текущая веха:** выпущен релиз **`v1.0.0`** и развёрнута полноценная **командная веб-платформа** (`FastAPI` + `WebSocket` + `SQLite` + файловое хранилище + `Web UI` + `Docker/Linux`), проверенная автотестами (`89 passed`, `88.6%`) и живым браузерным E2E.
 
 ---
 
