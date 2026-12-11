@@ -196,6 +196,8 @@ def create_web_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "same-origin"
+        if request.url.path == "/" or request.url.path.startswith(("/api/", "/js/", "/styles/")):
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     _register_exception_handlers(web_app)
