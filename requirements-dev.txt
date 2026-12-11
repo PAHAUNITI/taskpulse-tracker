@@ -1,6 +1,7 @@
 # Зависимости для локального, CI, веб-сервера и статического анализа (TaskPulse)
 fastapi>=0.115.0
 uvicorn>=0.30.0
+python-multipart>=0.0.12
 httpx>=0.28.0
 pytest>=9.0.0
 pytest-cov>=7.0.0

@@ -4,9 +4,10 @@
 """
 
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, List, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 from src.domain.contracts import TaskPriority, TaskStatus, TaskType, UserRole
+from src.infrastructure.collab_store import DEFAULT_SPRINT_ID
 
 if TYPE_CHECKING:
     from src.app import TaskPulseApp
@@ -99,9 +100,13 @@ SEED_TASKS = [
 ]
 
 
-def _seed_single_task(app: "TaskPulseApp", spec: Tuple) -> None:
+def _seed_single_task(
+    app: "TaskPulseApp", spec: Tuple, sprint_id: Optional[str] = DEFAULT_SPRINT_ID
+) -> None:
     title, desc, t_type, prio, hours, assignee_id, path, worklogs = spec
-    task = app.create_ticket("prj_main", title, desc, prio, t_type, hours)
+    task = app.create_ticket(
+        "prj_main", title, desc, prio, t_type, hours, sprint_id=sprint_id
+    )
     if assignee_id:
         app.assign_ticket(task.id, assignee_id)
     for minutes, comment in worklogs:
@@ -113,6 +118,8 @@ def _seed_single_task(app: "TaskPulseApp", spec: Tuple) -> None:
 def seed_demo_workspace(app: "TaskPulseApp", *, force: bool = False) -> bool:
     """Заполняет пустое рабочее пространство демо-данными. Возвращает True при заполнении."""
     if not force and app.auth_service.list_users():
+        if app.collab is not None:
+            app.collab.ensure_default_sprint()
         return False
 
     if force:
@@ -121,11 +128,38 @@ def seed_demo_workspace(app: "TaskPulseApp", *, force: bool = False) -> bool:
     for uid, uname, full_name, email, role, pwd in SEED_USERS:
         app.register_user(uname, email, pwd, role=role, user_id=uid, full_name=full_name)
 
+    sprint_id = DEFAULT_SPRINT_ID
+    if app.collab is not None:
+        sprint = app.collab.ensure_default_sprint()
+        sprint_id = sprint["id"]
+
     app.switch_user_session("usr_lead")
     app.set_wip_limits(3, 2)
 
     for spec in SEED_TASKS:
-        _seed_single_task(app, spec)
+        _seed_single_task(app, spec, sprint_id=sprint_id)
+
+    if app.collab is not None:
+        app.collab.add_comment(
+            "task_105",
+            "usr_lead",
+            "@pavel_dev После подключения cookie-сессий проверь тесты в test_web_api.",
+        )
+        app.collab.add_comment(
+            "task_102",
+            "usr_dev1",
+            "Добавил защиту от '..' и граничных дефисов. Готово к Code Review.",
+        )
+        app.collab.add_message(
+            "general",
+            "usr_lead",
+            "Добро пожаловать в командный канал TaskPulse! Обсуждаем задачи и правки здесь.",
+        )
+        app.collab.add_message(
+            "general",
+            "usr_dev1",
+            "Привет! Задачи TP-102 и TP-105 уже в работе, прикреплю скриншоты после тестов.",
+        )
 
     ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
     app.record_audit("INFO", f"[{ts}] System initialized: SQLite + FastAPI REST API ready")

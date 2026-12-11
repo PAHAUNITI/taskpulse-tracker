@@ -98,6 +98,63 @@ class SQLiteStorage:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     entry TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS web_sessions (
+                    token TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    expires_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sprints (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    goal TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    start_date TEXT NOT NULL,
+                    end_date TEXT NOT NULL,
+                    is_default INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS task_comments (
+                    id TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL,
+                    author_id TEXT NOT NULL,
+                    body TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_comments_task
+                    ON task_comments(task_id, created_at);
+                CREATE TABLE IF NOT EXISTS task_attachments (
+                    id TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL,
+                    uploader_id TEXT NOT NULL,
+                    original_name TEXT NOT NULL,
+                    stored_name TEXT NOT NULL,
+                    mime_type TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_attachments_task
+                    ON task_attachments(task_id, created_at);
+                CREATE TABLE IF NOT EXISTS chat_messages (
+                    id TEXT PRIMARY KEY,
+                    channel TEXT NOT NULL,
+                    sender_id TEXT NOT NULL,
+                    recipient_id TEXT,
+                    body TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_chat_channel_dt
+                    ON chat_messages(channel, created_at);
+                CREATE TABLE IF NOT EXISTS personal_notes (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_notes_user
+                    ON personal_notes(user_id, updated_at);
                 """
             )
             self._conn.commit()
@@ -196,6 +253,7 @@ class SQLiteStorage:
                 ON CONFLICT(id) DO UPDATE SET
                     status = excluded.status,
                     assignee_id = excluded.assignee_id,
+                    sprint_id = excluded.sprint_id,
                     spent_minutes = excluded.spent_minutes,
                     remaining_minutes = excluded.remaining_minutes,
                     title = excluded.title,
@@ -324,11 +382,45 @@ class SQLiteStorage:
             ).fetchall()
         return [r["entry"] for r in rows]
 
+    # ---------- Web Sessions ----------
+
+    def save_web_session(self, token: str, user_id: str, expires_at_iso: str) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO web_sessions (token, user_id, expires_at) VALUES (?, ?, ?)
+                ON CONFLICT(token) DO UPDATE SET
+                    user_id = excluded.user_id,
+                    expires_at = excluded.expires_at
+                """,
+                (token, user_id, expires_at_iso),
+            )
+            self._conn.commit()
+
+    def get_web_session(self, token: str) -> Optional[Tuple[str, str]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT user_id, expires_at FROM web_sessions WHERE token = ?",
+                (token,),
+            ).fetchone()
+            return (row["user_id"], row["expires_at"]) if row else None
+
+    def delete_web_session(self, token: str) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM web_sessions WHERE token = ?", (token,))
+            self._conn.commit()
+
     def reset_workspace(self) -> None:
         """Полностью очищает таблицы рабочего пространства перед повторным демо-заполнением."""
         with self._lock:
             self._conn.executescript(
                 """
+                DELETE FROM task_attachments;
+                DELETE FROM task_comments;
+                DELETE FROM chat_messages;
+                DELETE FROM personal_notes;
+                DELETE FROM sprints;
+                DELETE FROM web_sessions;
                 DELETE FROM worklogs;
                 DELETE FROM tasks;
                 DELETE FROM users;

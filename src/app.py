@@ -5,8 +5,9 @@
 
 import logging
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 from config.settings import AppConfig, load_config
 from src.domain.contracts import (
@@ -19,6 +20,7 @@ from src.domain.contracts import (
     Worklog,
 )
 from src.domain.exceptions import NotFoundError, PermissionDeniedError, ValidationError
+from src.infrastructure.collab_store import CollabStore
 from src.infrastructure.logger import close_logging, configure_logging, get_logger
 from src.modules.auth import AuthService, AuthSession
 from src.modules.tasks import TaskService
@@ -47,6 +49,9 @@ class TaskPulseApp:
         configure_logging(log_file=log_file or self.config.log_file, level=resolved_level)
 
         self._storage = storage
+        self.collab: Optional[CollabStore] = (
+            CollabStore(storage) if storage is not None else None
+        )
         self.auth_service: AuthService = auth_service or AuthService(storage=storage)
         self.task_service: TaskService = task_service or TaskService(storage=storage)
         self.time_service: TimeTrackingService = (
@@ -143,6 +148,21 @@ class TaskPulseApp:
         self._current_session = None
         self._current_user = None
 
+    @contextmanager
+    def use_session(
+        self, user: Optional[User], session: Optional[AuthSession]
+    ) -> Iterator[None]:
+        """Временно подменяет активную сессию на время обработки HTTP-запроса (под RLock)."""
+        prev_user = self._current_user
+        prev_session = self._current_session
+        self._current_user = user
+        self._current_session = session
+        try:
+            yield
+        finally:
+            self._current_user = prev_user
+            self._current_session = prev_session
+
     def shutdown(self) -> None:
         """Корректно завершает сеанс работы ядра и освобождает ресурсы."""
         try:
@@ -165,6 +185,17 @@ class TaskPulseApp:
             raise PermissionDeniedError("Срок действия сессии истек. Выполните повторный вход.")
         return self._current_user
 
+    def update_user_role(self, target_user_id: str, new_role: UserRole) -> User:
+        """Обновляет роль участника команды (доступно TEAM_LEAD и ADMINISTRATOR)."""
+        actor = self._require_auth()
+        updated = self.auth_service.update_user_role(
+            target_user_id, new_role, actor_id=actor.id, actor_role=actor.role
+        )
+        self.record_audit(
+            "INFO", f"Role updated: {updated.username} -> {updated.role.value} by {actor.username}"
+        )
+        return updated
+
     def create_ticket(
         self,
         project_id: str,
@@ -173,6 +204,7 @@ class TaskPulseApp:
         priority: TaskPriority = TaskPriority.MEDIUM,
         task_type: TaskType = TaskType.FEATURE,
         estimated_hours: float = 1.0,
+        sprint_id: Optional[str] = None,
     ) -> Task:
         """Создает задачу в бэклоге от имени текущего авторизованного пользователя."""
         user = self._require_auth()
@@ -185,6 +217,7 @@ class TaskPulseApp:
             estimated_hours=estimated_hours,
             creator_id=user.id,
             actor_role=user.role,
+            sprint_id=sprint_id,
         )
 
     def move_ticket(self, task_id: str, new_status: TaskStatus) -> Task:
@@ -210,6 +243,18 @@ class TaskPulseApp:
                     details={"task_id": task_id, "assignee_id": assignee_id},
                 ) from err
         return self.task_service.assign_task(task_id, assignee_id, user.role)
+
+    def claim_ticket(self, task_id: str) -> Task:
+        """Позволяет разработчику или лиду взять задачу в работу на себя."""
+        user = self._require_auth()
+        claimed = self.task_service.claim_task(task_id, user.id, user.role)
+        self.record_audit("INFO", f"Task {claimed.issue_key} claimed by {user.username}")
+        return claimed
+
+    def assign_ticket_sprint(self, task_id: str, sprint_id: Optional[str]) -> Task:
+        """Переносит задачу в указанный спринт."""
+        user = self._require_auth()
+        return self.task_service.assign_sprint(task_id, sprint_id, user.role)
 
     def log_spent_time(
         self,
@@ -246,9 +291,14 @@ class TaskPulseApp:
             query=query,
         )
 
-    def get_sprint_metrics(self, capacity_hours: float = 40.0) -> Dict[str, Any]:
+    def get_sprint_metrics(
+        self, capacity_hours: float = 40.0, sprint_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Рассчитывает общие метрики спринта и данные Burndown."""
-        return calculate_sprint_burndown(self.task_service.list_tasks(), capacity_hours)
+        tasks = self.task_service.list_tasks()
+        if sprint_id:
+            tasks = [t for t in tasks if (t.sprint_id or "") == sprint_id]
+        return calculate_sprint_burndown(tasks, capacity_hours)
 
     def delete_ticket(self, task_id: str) -> Task:
         """Удаляет задачу (с поддержкой Undo) с проверкой прав доступа."""
