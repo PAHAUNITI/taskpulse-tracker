@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TaskPulse — Issue Tracker &amp; Kanban</title>
+    <title>TaskPulse — Team Issue Tracker &amp; Kanban</title>
     <link rel="stylesheet" href="./styles/tokens.css" />
     <link rel="stylesheet" href="./styles/base.css" />
     <link rel="stylesheet" href="./styles/components.css" />
+    <link rel="stylesheet" href="./styles/collab.css" />
   </head>
   <body>
     <header class="mobile-bar">
@@ -28,7 +29,15 @@
             <span class="brand-mark" id="desktopBrandMark"></span>
             <div>
               <div class="brand-name">TASKPULSE</div>
-              <div class="brand-tag">v1.0.0 · sprint-04</div>
+              <div class="brand-tag" id="sidebarSprintTag">v1.0.0 · Командный трекер</div>
+            </div>
+          </div>
+
+          <div class="sprint-switcher">
+            <span class="field-label">Активный спринт</span>
+            <div class="sprint-row">
+              <select class="select" id="sprintSelect" aria-label="Выбор спринта"></select>
+              <button type="button" class="btn btn-secondary" id="openSprintModalBtn" title="Создать новый спринт" aria-label="Создать спринт">+</button>
             </div>
           </div>
 
@@ -37,14 +46,25 @@
 
         <div class="session-panel">
           <div class="session-header">
-            <span class="session-user" id="sessionUserName">alex_lead</span>
-            <span class="badge" id="sessionRoleBadge">TEAM LEAD</span>
+            <span class="channel-name-wrap">
+              <span class="online-dot is-online" id="realtimeDot" title="Статус подключения"></span>
+              <span class="session-user" id="sessionUserName">Гость</span>
+            </span>
+            <span class="badge" id="sessionRoleBadge">GUEST</span>
           </div>
-          <label class="field">
-            <span class="field-label">Тестовый профиль (RBAC)</span>
+          <label class="field" id="demoSwitchContainer">
+            <span class="field-label">Быстрая смена профиля (Dev)</span>
             <select class="select" id="userSwitchSelect" aria-label="Сменить тестовую роль"></select>
           </label>
           <div class="session-meta" id="sessionPermissionHint"></div>
+          <div class="auth-actions-row">
+            <button type="button" class="btn btn-secondary" id="openAuthBtn">
+              <span>Аккаунт</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="logoutBtn" hidden>
+              <span>Выйти</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -61,6 +81,102 @@
 
         <section id="viewContent" aria-live="polite"></section>
       </main>
+    </div>
+
+    <!-- Полноэкранный шлюз входа и регистрации (для командного сервера) -->
+    <div class="auth-overlay" id="authOverlay" hidden>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authOverlayTitle">
+        <div class="modal-header">
+          <div>
+            <div class="brand-name">TASKPULSE</div>
+            <h2 id="authOverlayTitle">Вход в рабочее пространство</h2>
+          </div>
+          <button type="button" class="btn btn-ghost" id="closeAuthOverlayBtn" hidden>
+            <span>Закрыть</span>
+          </button>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" class="tab-btn is-active" id="tabLoginBtn">Войти</button>
+          <button type="button" class="tab-btn" id="tabRegisterBtn">Регистрация</button>
+        </div>
+
+        <form id="loginForm" class="form-stack" novalidate>
+          <label class="field">
+            <span class="field-label">Логин или Email</span>
+            <input class="input" id="loginUsernameInput" type="text" required placeholder="alex_lead или alex@taskpulse.io" />
+          </label>
+          <label class="field">
+            <span class="field-label">Пароль</span>
+            <input class="input" id="loginPasswordInput" type="password" required placeholder="••••••••" />
+          </label>
+          <div class="field-error" id="loginFormError" hidden></div>
+          <div class="actions-page">
+            <button type="submit" class="btn btn-primary" id="submitLoginBtn">
+              <span>Войти в систему</span>
+            </button>
+          </div>
+        </form>
+
+        <form id="registerForm" class="form-stack" hidden novalidate>
+          <label class="field">
+            <span class="field-label">Логин (username)</span>
+            <input class="input" id="regUsernameInput" type="text" required minlength="3" maxlength="50" placeholder="ivan_dev" />
+          </label>
+          <label class="field">
+            <span class="field-label">Имя и фамилия</span>
+            <input class="input" id="regFullNameInput" type="text" maxlength="100" placeholder="Иван Петров" />
+          </label>
+          <label class="field">
+            <span class="field-label">Электронная почта</span>
+            <input class="input" id="regEmailInput" type="email" required placeholder="ivan@company.ru" />
+          </label>
+          <label class="field">
+            <span class="field-label">Пароль (от 6 символов)</span>
+            <input class="input" id="regPasswordInput" type="password" required minlength="6" placeholder="Надёжный пароль" />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="regConsentCheck" />
+            <span>Согласие на хранение и обработку учётных данных на сервере команды</span>
+          </label>
+          <div class="field-error" id="registerFormError" hidden></div>
+          <div class="actions-page">
+            <button type="submit" class="btn btn-primary" id="submitRegisterBtn">
+              <span>Создать аккаунт</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="demo-quick-box" id="authDemoQuickBox" hidden>
+          <span class="field-label">Быстрый демо-вход (локальный режим)</span>
+          <select class="select" id="authDemoSelect"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно создания спринта -->
+    <div class="modal-backdrop" id="sprintModalBackdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="sprintModalTitle">
+        <div class="modal-header">
+          <h2 id="sprintModalTitle">Новый рабочий спринт</h2>
+          <button type="button" class="btn btn-ghost" id="closeSprintModalBtn"><span>Закрыть</span></button>
+        </div>
+        <form id="createSprintForm" class="form-stack" novalidate>
+          <label class="field">
+            <span class="field-label">Название спринта</span>
+            <input class="input" id="sprintNameInput" type="text" required placeholder="Например, Sprint 05 — Релиз на VPS" />
+          </label>
+          <label class="field">
+            <span class="field-label">Цель спринта</span>
+            <textarea class="textarea" id="sprintGoalInput" placeholder="Ключевые задачи и ожидаемый результат"></textarea>
+          </label>
+          <div class="field-error" id="sprintFormError" hidden></div>
+          <div class="actions-modal">
+            <button type="button" class="btn btn-secondary" id="cancelSprintBtn"><span>Отмена</span></button>
+            <button type="submit" class="btn btn-primary" id="submitSprintBtn"><span>Запустить спринт</span></button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <!-- Модальное окно создания задачи -->
@@ -150,9 +266,9 @@
       </div>
     </div>
 
-    <!-- Модальное окно деталей задачи и учета времени -->
+    <!-- Модальное окно деталей задачи: переходы, комментарии, файлы, время -->
     <div class="modal-backdrop" id="detailModalBackdrop" hidden>
-      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+      <div class="modal-dialog is-wide" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
         <div class="modal-header">
           <div>
             <span class="task-key" id="detailIssueKey">TP-101</span>
@@ -170,13 +286,40 @@
             <span class="field-label">Статус и переходы</span>
             <div class="actions-page" id="detailTransitionButtons"></div>
           </div>
-          <label class="field">
-            <span class="field-label">Исполнитель</span>
-            <select class="select" id="detailAssigneeSelect"></select>
-          </label>
+          <div class="field">
+            <span class="field-label">Исполнитель и спринт</span>
+            <div class="sprint-row">
+              <select class="select" id="detailAssigneeSelect"></select>
+              <button type="button" class="btn btn-secondary" id="claimTaskBtn">Взять себе</button>
+            </div>
+            <select class="select" id="detailSprintSelect" aria-label="Спринт задачи" style="margin-top:8px;"></select>
+          </div>
         </div>
 
-        <div class="panel">
+        <div class="modal-tabs">
+          <button type="button" class="tab-btn is-active" data-detail-tab="comments" id="tabDetailComments">Обсуждение и правки</button>
+          <button type="button" class="tab-btn" data-detail-tab="files" id="tabDetailFiles">Файлы</button>
+          <button type="button" class="tab-btn" data-detail-tab="worklog" id="tabDetailWorklog">Время (Worklog)</button>
+        </div>
+
+        <div class="panel tab-panel" id="panelDetailComments">
+          <form id="commentForm" class="chat-compose" novalidate>
+            <input class="input" id="commentBodyInput" type="text" placeholder="Оставить заметку, правку или @упоминание..." required />
+            <button type="submit" class="btn btn-primary" id="submitCommentBtn"><span>Написать</span></button>
+          </form>
+          <div class="comment-list" id="detailCommentList"></div>
+        </div>
+
+        <div class="panel tab-panel" id="panelDetailFiles" hidden>
+          <form id="attachmentForm" class="chat-compose" novalidate>
+            <input class="input" id="attachmentFileInput" type="file" />
+            <button type="submit" class="btn btn-primary" id="submitAttachmentBtn"><span>Загрузить файл</span></button>
+          </form>
+          <p class="field-hint" id="attachmentHint">Максимум 10 МБ · изображения, PDF, TXT, MD, CSV, JSON, LOG, ZIP.</p>
+          <div class="attachment-list" id="detailAttachmentList"></div>
+        </div>
+
+        <div class="panel tab-panel" id="panelDetailWorklog" hidden>
           <div class="task-card-top">
             <span class="field-label">Списание времени (Worklog)</span>
             <span class="task-key" id="detailTimeSummary">0 / 0 мин</span>
@@ -191,11 +334,11 @@
               <span class="field-label">Комментарий</span>
               <input class="input" id="worklogCommentInput" type="text" placeholder="Что выполнено" />
             </label>
-          <div class="actions-modal modal-span-2">
-            <button type="submit" class="btn btn-primary" id="submitWorklogBtn">
-              <span>Списать время</span>
-            </button>
-          </div>
+            <div class="actions-modal modal-span-2">
+              <button type="submit" class="btn btn-primary" id="submitWorklogBtn">
+                <span>Списать время</span>
+              </button>
+            </div>
           </form>
 
           <div class="worklog-list" id="detailWorklogList"></div>

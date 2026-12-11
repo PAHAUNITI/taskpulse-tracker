@@ -1,26 +1,19 @@
-version: '3.8'
-
 services:
-  app:
+  taskpulse:
     build: .
+    container_name: taskpulse-web
     ports:
-      - '3000:3000'
+      - "8000:8000"
     environment:
-      - NODE_ENV=production
-      - DATABASE_URL=postgresql://taskpulse:pulsepass@db:5432/taskpulse_db
-    restart: unless-stopped
-    depends_on:
-      - db
-
-  db:
-    image: postgres:16-alpine
-    environment:
-      - POSTGRES_USER=taskpulse
-      - POSTGRES_PASSWORD=pulsepass
-      - POSTGRES_DB=taskpulse_db
+      - APP_ENV=production
+      - DATABASE_URL=sqlite:///data/taskpulse.db
+      - UPLOAD_DIR=/app/data/uploads
+      - LOG_FILE=/app/data/application.log
+      - LOG_LEVEL=INFO
+      - TASKPULSE_SEED_DEMO=false
+      - TASKPULSE_ALLOW_DEMO_SWITCH=false
+      - TASKPULSE_PUBLIC_REGISTER=true
+      - MAX_UPLOAD_MB=10
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - ./data:/app/data
     restart: unless-stopped
-
-volumes:
-  pgdata:

@@ -1,5 +1,6 @@
 /* Экран аналитики спринта (Burndown + Timesheet) и экран настроек WIP + аудит */
 
+import { buildTeamRolePanel } from './collab_views.js';
 import { calculateSprintBurndown } from './contracts.js';
 import { createIcon } from './icons.js';
 
@@ -77,13 +78,16 @@ function drawBurndownCanvas(canvas, metrics) {
   ctx.fill();
 }
 
-export function renderAnalyticsView(state) {
+export function renderAnalyticsView(state, selectedSprintId = 'ALL') {
   const container = document.createElement('div');
   container.className = 'form-stack';
   container.style.maxWidth = 'none';
   container.style.gap = '24px';
 
-  const m = calculateSprintBurndown(state.tasks, state.sprintCapacityHours);
+  const sprintTasks = selectedSprintId && selectedSprintId !== 'ALL'
+    ? state.tasks.filter((t) => (t.sprintId || '') === selectedSprintId)
+    : state.tasks;
+  const m = calculateSprintBurndown(sprintTasks, state.sprintCapacityHours);
 
   const kpiGrid = document.createElement('div');
   kpiGrid.className = 'kpi-grid';
@@ -179,9 +183,20 @@ export function renderAnalyticsView(state) {
   return container;
 }
 
-export function renderSettingsView({ state, canConfigWip, onSaveWip, onResetDemo }) {
+export function renderSettingsView({ state, currentUser, canConfigWip, onSaveWip, onResetDemo, onChangeRole }) {
   const grid = document.createElement('div');
   grid.className = 'settings-grid';
+
+  if (typeof buildTeamRolePanel === 'function') {
+    grid.appendChild(
+      buildTeamRolePanel({
+        state,
+        currentUser: currentUser || { id: '', role: 'OBSERVER' },
+        canManageRoles: Boolean(canConfigWip),
+        onChangeRole: onChangeRole || (() => {}),
+      })
+    );
+  }
 
   /* Левая колонка: Настройка WIP (Primary слева по оси формы — закон Syzonenko) */
   const wipPanel = document.createElement('div');
@@ -244,7 +259,10 @@ export function renderSettingsView({ state, canConfigWip, onSaveWip, onResetDemo
   resetBtn.append(resetTxt, createIcon('rotateCcw', 16));
   resetBtn.addEventListener('click', onResetDemo);
 
-  actions.append(saveBtn, resetBtn);
+  actions.append(saveBtn);
+  if (state.features?.allowDemoSwitch !== false) {
+    actions.append(resetBtn);
+  }
   form.append(f1, f2, actions);
 
   form.addEventListener('submit', (e) => {

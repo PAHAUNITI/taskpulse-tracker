@@ -72,6 +72,7 @@ htmlcov/
 *.db
 *.db-wal
 *.db-shm
+data/
 secrets.*
 credentials.json
 service-account*.json

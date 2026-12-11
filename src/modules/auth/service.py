@@ -5,7 +5,7 @@
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.domain.contracts import User, UserRole
 from src.domain.exceptions import (
@@ -156,20 +156,38 @@ class AuthService:
         )
         return self._to_user(creds)
 
+    def _find_credentials(self, identifier: str) -> Optional[UserCredentials]:
+        """Ищет учетные данные по username или (если указан '@') по нормализованному email."""
+        direct = self._users.get(identifier)
+        if direct:
+            return direct
+        low = identifier.lower()
+        for creds in self._users.values():
+            if creds.username.lower() == low or ("@" in low and creds.email.lower() == low):
+                return creds
+        return None
+
+    def _store_session(self, session: AuthSession) -> None:
+        self._sessions[session.token] = session
+        if self._storage is not None:
+            self._storage.save_web_session(
+                session.token, session.user_id, session.expires_at.isoformat()
+            )
+
     def authenticate(
         self,
         username: str,
         password: str,
         expiry_minutes: int = DEFAULT_SESSION_EXPIRY_MINUTES,
     ) -> AuthSession:
-        """Проверяет учетные данные и генерирует сессионный токен."""
+        """Проверяет учетные данные (логин или email) и генерирует сессионный токен."""
         clean_username = require_non_empty_string(
             username, "Логин", min_len=1, max_len=MAX_USERNAME_LEN
         )
         if not isinstance(password, str) or not password.strip():
             raise ValidationError("Пароль не может быть пустым.")
 
-        creds = self._users.get(clean_username)
+        creds = self._find_credentials(clean_username)
         if not creds:
             logger.warning("Authentication failed: unknown user '%s'", clean_username)
             raise AuthenticationError("Пользователь с указанным логином не найден.")
@@ -192,19 +210,56 @@ class AuthService:
             created_at=now.isoformat(),
             expires_at=now + timedelta(minutes=expiry_minutes),
         )
-        self._sessions[token] = session
+        self._store_session(session)
         logger.info("User authenticated: username=%s role=%s", creds.username, creds.role.value)
         logger.debug("Session created for user_id=%s ttl_min=%s", creds.id, expiry_minutes)
         return session
 
     def is_session_valid(self, token: str) -> bool:
         """Проверяет существование и актуальность срока действия токена сессии."""
+        return self.resolve_session_user(token) is not None
+
+    def resolve_session_user(self, token: str) -> Optional[Tuple[User, AuthSession]]:
+        """Возвращает пару (User, AuthSession) для активного токена (из кэша или SQLite)."""
         if not isinstance(token, str) or not token:
-            return False
+            return None
         session = self._sessions.get(token)
-        if not session:
-            return False
-        return datetime.now(timezone.utc) < session.expires_at
+        if session is None and self._storage is not None:
+            saved = self._storage.get_web_session(token)
+            if saved is not None:
+                uid, exp_iso = saved
+                try:
+                    user = self.get_user(uid)
+                    exp_dt = datetime.fromisoformat(exp_iso)
+                    session = AuthSession(
+                        token=token,
+                        user_id=user.id,
+                        username=user.username,
+                        role=user.role,
+                        created_at=datetime.now(timezone.utc).isoformat(),
+                        expires_at=exp_dt,
+                    )
+                    self._sessions[token] = session
+                except (NotFoundError, ValueError):
+                    self._storage.delete_web_session(token)
+                    return None
+        if session is None:
+            return None
+        if datetime.now(timezone.utc) >= session.expires_at:
+            self.revoke_session(token)
+            return None
+        try:
+            user = self.get_user(session.user_id)
+        except NotFoundError:
+            self.revoke_session(token)
+            return None
+        return user, session
+
+    def revoke_session(self, token: str) -> None:
+        """Отзывает сессию пользователя из памяти и БД."""
+        self._sessions.pop(token, None)
+        if self._storage is not None and token:
+            self._storage.delete_web_session(token)
 
     def get_user(self, user_id: str) -> User:
         """Возвращает иммутабельный объект пользователя по user_id."""
@@ -233,8 +288,48 @@ class AuthService:
             created_at=now.isoformat(),
             expires_at=now + timedelta(minutes=expiry_minutes),
         )
-        self._sessions[token] = session
+        self._store_session(session)
         return session
+
+    def update_user_role(
+        self,
+        target_user_id: str,
+        new_role: UserRole,
+        actor_id: str,
+        actor_role: UserRole,
+    ) -> User:
+        """Изменяет роль участника команды с защитой иерархии RBAC."""
+        self.verify_role_access(actor_role, {UserRole.ADMINISTRATOR, UserRole.TEAM_LEAD})
+        if not isinstance(new_role, UserRole):
+            raise ValidationError("Некорректная роль пользователя.")
+        target = self.get_user(target_user_id)
+        if actor_role == UserRole.TEAM_LEAD and (
+            target.role == UserRole.ADMINISTRATOR or new_role == UserRole.ADMINISTRATOR
+        ):
+            raise PermissionDeniedError(
+                "Только Администратор может назначать или изменять роль ADMINISTRATOR."
+            )
+        if target.id == actor_id and target.role == UserRole.ADMINISTRATOR and (
+            new_role != UserRole.ADMINISTRATOR
+        ):
+            admins = [c for c in self._users.values() if c.role == UserRole.ADMINISTRATOR]
+            if len(admins) <= 1:
+                raise ConflictError("Нельзя снять права у единственного администратора.")
+        old_creds = self._users[target.username]
+        updated = UserCredentials(
+            id=old_creds.id,
+            username=old_creds.username,
+            email=old_creds.email,
+            password_hash=old_creds.password_hash,
+            salt=old_creds.salt,
+            role=new_role,
+            iterations=old_creds.iterations,
+        )
+        self._users[target.username] = updated
+        if self._storage is not None:
+            self._storage.upsert_user(updated, self._full_names.get(updated.id))
+        logger.info("User role changed: user=%s -> %s", target.username, new_role.value)
+        return self._to_user(updated)
 
     def get_user_by_username(self, username: str) -> Optional[User]:
         """Возвращает иммутабельный объект пользователя по логину."""

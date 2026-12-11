@@ -78,6 +78,9 @@ export function buildFilterToolbar(filters, users, onFilterChange) {
 export function applyTaskFilters(tasks, filters) {
   const q = (filters.query || '').trim().toLowerCase();
   return tasks.filter((t) => {
+    if (filters.sprintId && filters.sprintId !== 'ALL' && (t.sprintId || '') !== filters.sprintId) {
+      return false;
+    }
     if (filters.priority !== 'ALL' && t.priority !== filters.priority) return false;
     if (filters.assigneeId !== 'ALL' && t.assigneeId !== filters.assigneeId) return false;
     if (!q) return true;
@@ -237,14 +240,33 @@ export function renderKanbanBoard({
       const userSpan = document.createElement('span');
       userSpan.textContent = assignee ? `@${assignee.username}` : 'Не назначен';
 
+      const rightWrap = document.createElement('span');
+      rightWrap.className = 'card-collab-meta';
+
+      const cCnt = (state.comments || []).filter((c) => c.taskId === task.id).length;
+      const fCnt = (state.attachments || []).filter((a) => a.taskId === task.id).length;
+      if (cCnt > 0) {
+        const cc = document.createElement('span');
+        cc.className = 'card-collab-chip';
+        cc.append(createIcon('chat', 12), Object.assign(document.createElement('span'), { textContent: String(cCnt) }));
+        rightWrap.appendChild(cc);
+      }
+      if (fCnt > 0) {
+        const fc = document.createElement('span');
+        fc.className = 'card-collab-chip';
+        fc.append(createIcon('paperclip', 12), Object.assign(document.createElement('span'), { textContent: String(fCnt) }));
+        rightWrap.appendChild(fc);
+      }
+
       const estSpan = document.createElement('span');
       estSpan.className = 'task-key';
       const spentH = Math.round((task.spentMinutes / 60) * 10) / 10;
       const estH = Math.round((task.estimatedMinutes / 60) * 100) / 100;
       estSpan.textContent = `${spentH}/${estH} ч`;
+      rightWrap.appendChild(estSpan);
 
       foot.appendChild(userSpan);
-      foot.appendChild(estSpan);
+      foot.appendChild(rightWrap);
       card.appendChild(foot);
 
       cardsWrap.appendChild(card);

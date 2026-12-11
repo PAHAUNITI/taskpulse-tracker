@@ -385,13 +385,22 @@ def run_interactive_cli(*, use_db: bool = False) -> None:
         app.shutdown()
 
 
-def run_web_server(host: str = DEFAULT_WEB_HOST, port: int = DEFAULT_WEB_PORT) -> None:
-    """Запускает HTTP-сервер FastAPI с REST API, SQLite и веб-интерфейсом."""
+def run_web_server(
+    host: str = DEFAULT_WEB_HOST,
+    port: int = DEFAULT_WEB_PORT,
+    *,
+    no_seed: bool = False,
+) -> None:
+    """Запускает HTTP-сервер FastAPI с REST API, WebSocket, SQLite и веб-интерфейсом."""
+    from dataclasses import replace
+
     import uvicorn
 
     from src.server.app import create_web_app
 
     cfg = load_config()
+    if no_seed:
+        cfg = replace(cfg, seed_demo=False)
     print_banner(cfg.app_version, cfg.environment)
     print(f"[i] TaskPulse Web UI и REST API запущены: http://{host}:{port}")
     uvicorn.run(create_web_app(config=cfg), host=host, port=port, log_level="info")
@@ -404,6 +413,11 @@ def _build_cli_parser() -> argparse.ArgumentParser:
     parser.add_argument("--web", action="store_true", help="Запустить веб-сервер FastAPI + Web UI")
     parser.add_argument("--host", default=DEFAULT_WEB_HOST, help="Хост веб-сервера")
     parser.add_argument("--port", type=int, default=DEFAULT_WEB_PORT, help="Порт веб-сервера")
+    parser.add_argument(
+        "--no-seed",
+        action="store_true",
+        help="Не создавать демо-профили при старте чистой БД (режим сервера команды)",
+    )
     parser.add_argument(
         "--db",
         action="store_true",
@@ -427,7 +441,7 @@ def main() -> int:
             print(f"{config.app_name} v{config.app_version} ({config.environment})")
             return 0
         if args.web:
-            run_web_server(host=args.host, port=args.port)
+            run_web_server(host=args.host, port=args.port, no_seed=args.no_seed)
         elif args.interactive:
             run_interactive_cli(use_db=args.db)
         else:
