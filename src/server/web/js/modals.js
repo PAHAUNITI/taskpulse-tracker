@@ -1,7 +1,7 @@
 /* Модальные диалоги (создание тикета, детали + обсуждение/файлы/Worklog) и Toast с Undo */
 
-import { STATUS_LIST, getAllowedTargets } from './contracts.js';
-import { createIcon } from './icons.js';
+import { STATUS_LIST, getAllowedTargets } from './contracts.js?v=1.1.0';
+import { createIcon } from './icons.js?v=1.1.0';
 
 export function showToast(message, { variant = 'ok', undoLabel = '', onUndo = null } = {}) {
   const stack = document.getElementById('toastStack');

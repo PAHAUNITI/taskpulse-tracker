@@ -7,8 +7,8 @@ import {
   TYPE_META,
   calculateTaskProgress,
   getAllowedTargets,
-} from './contracts.js';
-import { createIcon } from './icons.js';
+} from './contracts.js?v=1.1.0';
+import { createIcon } from './icons.js?v=1.1.0';
 
 export function buildFilterToolbar(filters, users, onFilterChange) {
   const bar = document.createElement('div');
