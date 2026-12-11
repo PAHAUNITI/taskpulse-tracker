@@ -5,7 +5,7 @@ import {
   ROLE_META,
   STATUS_LIST,
   VALID_STATUS_TRANSITIONS,
-} from './contracts.js';
+} from './contracts.js?v=1.1.0';
 
 const STORAGE_KEY = 'taskpulse_web_ui_state_v2';
 

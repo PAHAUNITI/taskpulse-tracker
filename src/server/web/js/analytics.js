@@ -1,8 +1,8 @@
 /* Экран аналитики спринта (Burndown + Timesheet) и экран настроек WIP + аудит */
 
-import { buildTeamRolePanel } from './collab_views.js';
-import { calculateSprintBurndown } from './contracts.js';
-import { createIcon } from './icons.js';
+import { buildTeamRolePanel } from './collab_views.js?v=1.1.0';
+import { calculateSprintBurndown } from './contracts.js?v=1.1.0';
+import { createIcon } from './icons.js?v=1.1.0';
 
 function drawBurndownCanvas(canvas, metrics) {
   const dpr = window.devicePixelRatio || 1;

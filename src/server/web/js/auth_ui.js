@@ -1,6 +1,6 @@
 /* Контроллеры окна Входа/Регистрации (#authOverlay) и создания спринта (#sprintModalBackdrop) */
 
-import { createIcon } from './icons.js';
+import { createIcon } from './icons.js?v=1.1.0';
 
 export function initAuthOverlay({ onLogin, onRegister, onQuickSwitch }) {
   const overlay = document.getElementById('authOverlay');

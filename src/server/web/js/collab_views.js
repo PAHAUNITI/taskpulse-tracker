@@ -1,6 +1,6 @@
 /* Экран «Чаты команды» (общий канал + ЛС 1-на-1), «Мои заметки» и «Команда / роли» */
 
-import { createIcon } from './icons.js';
+import { createIcon } from './icons.js?v=1.1.0';
 
 export function renderChatView({
   state,
