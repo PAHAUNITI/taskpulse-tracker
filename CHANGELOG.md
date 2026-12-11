@@ -13,7 +13,7 @@
   - комментарии к задачам (`task_comments`) и безопасная загрузка/скачивание файлов (`task_attachments` с проверкой расширений, лимитом `MAX_UPLOAD_MB`, UUID-именами на диске и RFC 5987 `Content-Disposition: attachment`).
 - **Чаты и личные заметки в реальном времени (`src/server/realtime.py`):** WebSocket-хаб `/ws` (`RealtimeHub`), общий канал команды `#general`, приватные личные диалоги 1-на-1 (`dm:<u1>:<u2>` с защитой от IDOR при рассылке и чтении), индикатор онлайн-пользователей и приватные заметки каждого пользователя (`personal_notes`).
 - **Инфраструктура для развёртывания на Linux VPS:** флаг `--no-seed` в `src/main.py`, расширенные настройки окружения в `config/settings.py` и `config/.env.example`, rootless `Dockerfile`, `docker-compose.yml`, `deploy/nginx-taskpulse.conf`, `deploy/taskpulse.service` и руководство [`docs/DEPLOY_LINUX.md`](docs/DEPLOY_LINUX.md).
-- **Тестовый набор:** добавлены тесты командного API, безопасности вложений/скачивания и WebSocket-изоляции (`tests/test_collab_api.py`, `tests/test_attachments_and_ws.py`), всего `89` автотестов (`88.7%` branch/statement coverage).
+- **Тестовый набор:** добавлены тесты командного API, безопасности вложений/скачивания и WebSocket-изоляции (`tests/test_collab_api.py`, `tests/test_attachments_and_ws.py`), всего `89` автотестов (`88.6%` branch/statement coverage).
 
 ## [1.0.1-dev] - 2026-12-10 (Full-Stack Web & SQLite)
 

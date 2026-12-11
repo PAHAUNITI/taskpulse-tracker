@@ -157,6 +157,9 @@ class SQLiteStorage:
                     ON personal_notes(user_id, updated_at);
                 """
             )
+            cols = {row[1] for row in self._conn.execute("PRAGMA table_info(tasks)").fetchall()}
+            if "sprint_id" not in cols:
+                self._conn.execute("ALTER TABLE tasks ADD COLUMN sprint_id TEXT")
             self._conn.commit()
 
     def close(self) -> None:
